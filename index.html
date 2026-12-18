@@ -9,12 +9,12 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="config.js?v=27"></script>
-<script src="engine.js?v=26"></script>
+<script src="engine.js?v=27"></script>
 </head>
 <body>
 
@@ -889,7 +889,7 @@ listenChat(msgs => {
 });
 
 /* ---------- live location (part of the game while the hunt runs; there's no off switch) ---------- */
-const LOC = { watch: null, last: null, lastSent: 0, lastSentPos: null, unsub: null, others: [], near: {}, cool: {}, asked: false };
+const LOC = { watch: null, burst: null, last: null, lastSent: 0, lastSentPos: null, unsub: null, others: [], near: {}, cool: {}, asked: false };
 const locKey = () => playerKey(me.teamId, me.name);
 function askLocation() {
   if (!HUNT.location || !navigator.geolocation || !me.teamId || LOC.watch !== null || LOC.asked) return;
@@ -906,14 +906,34 @@ function locAnswer() { SOUND.tap(); $("locAsk")?.remove(); startSharing(); }
 function startSharing() {
   if (LOC.watch !== null || !me.teamId || !navigator.geolocation) return;
   store.set("loc", "on");
-  LOC.watch = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  LOC.watch = setInterval(locCycle, LOC_EVERY); locCycle();
   LOC.unsub = db.collection(COL.locations).onSnapshot(s => {
     LOC.others = s.docs.filter(d => d.id !== locKey()).map(d => ({ id: d.id, ...d.data() })); checkNear();
   }, () => {});
   updLocChip();
 }
+// battery saver: instead of keeping the GPS on nonstop, take one reading every 15 seconds. Each reading listens until a
+// sharp fix arrives (up to 8 s), sends it, then lets the GPS rest until the next one.
+const LOC_EVERY = 15000, LOC_LISTEN = 8000;
+function locCycle() {
+  if (LOC.watch === null || LOC.burst || document.hidden) return;
+  const b = LOC.burst = { best: null };
+  b.id = navigator.geolocation.watchPosition(p => {
+    if (LOC.burst !== b) return;
+    if (!b.best || p.coords.accuracy <= b.best.coords.accuracy) b.best = p;
+    if (p.coords.accuracy <= 30) endBurst();
+  }, e => { if (LOC.burst === b && e.code === 1) { endBurst(); onPosErr(e); } }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  b.t = setTimeout(endBurst, LOC.last ? LOC_LISTEN : 30000);   // the first reading gets longer (permission prompt, cold GPS)
+}
+function endBurst() {
+  const b = LOC.burst; if (!b) return;
+  LOC.burst = null; clearTimeout(b.t); navigator.geolocation.clearWatch(b.id);
+  if (b.best && LOC.watch !== null) onPos(b.best);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) locCycle(); });   // fresh reading as soon as the page is back on screen
 function stopSharing(remove) {
-  if (LOC.watch !== null) navigator.geolocation.clearWatch(LOC.watch);
+  if (LOC.watch !== null) clearInterval(LOC.watch);
+  endBurst();
   const was = LOC.watch !== null; LOC.watch = null; LOC.unsub?.(); LOC.unsub = null; LOC.last = null; LOC.lastSentPos = null;
   if (remove && was && me.teamId) db.collection(COL.locations).doc(locKey()).delete().catch(() => {});
   if (phase(state) !== "running") LOC.asked = false;
@@ -1143,6 +1163,10 @@ document.addEventListener("visibilitychange", () => {
 function render() {
   clearInterval(tick);
   const ph = phase(state);
+  // battery saver: no snowfall or twinkling while the hunt runs; it all comes back for the finale and gallery
+  const calm = ph === "running", sn = $("snow");
+  document.body.classList.toggle("hunting", calm);
+  if (calm) sn.dataset.paused = "1"; else if (sn.dataset.paused) { delete sn.dataset.paused; sn.resumeSnow?.(); }
   // soundtrack follows the game: off while hunting, back on before/after
   if (prevPhase && prevPhase !== ph && entered) {
     if (ph === "running") SOUND.music.stop(2);
