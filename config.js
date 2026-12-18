@@ -55,16 +55,18 @@ const HUNT = {
 */
 const CATEGORIES = [
   { key: "lights", title: "The Lights", short: "Lights", icon: "✨", tagline: "Spot these kinds of lights", pts: 1,
-    how: "6 kinds of lights to spot. 1–2 pts each.", items: [
+    how: "8 kinds of lights to spot. 1–2 pts each.", items: [
     { name: "All-white classic lights", icon: "🤍" },
     { name: "Multicolored string lights", icon: "🌈" },
     { name: "Icicle lights on a roofline", icon: "🧊" },
     { name: "Lights in bushes or shrubs", icon: "🌿" },
     { name: "Tree trunk wrapped in lights", icon: "🌲", pts: 2 },
-    { name: "Blinking or twinkling lights", icon: "💫", hint: "Video so we see it blink", pts: 2, video: true }
+    { name: "Blinking or twinkling lights", icon: "💫", hint: "Video so we see it blink", pts: 2, video: true },
+    { name: "Lantern or candle", icon: "🕯️", hint: "Lit up, real or fake" },
+    { name: "Light-up instrument", icon: "🎺", hint: "Horns, drums, harps… any instrument in lights", pts: 2 }
   ]},
   { key: "yard", title: "Yard & Porch", short: "Yard", icon: "🏡", tagline: "Porches, yards and mailboxes", pts: 2,
-    how: "10 yard and porch finds. 1–3 pts each.", items: [
+    how: "17 yard and porch finds. 1–3 pts each.", items: [
     { name: "Lit wreath on a front door", icon: "🎀", pts: 1 },
     { name: "Candy canes", icon: "🍭", hint: "Path lights or yard decor", pts: 1 },
     { name: "Light-up presents", icon: "🎁", pts: 1 },
@@ -74,10 +76,17 @@ const CATEGORIES = [
     { name: "Santa's sleigh", icon: "🛷" },
     { name: "North Pole sign", icon: "🧭" },
     { name: "Nativity scene", icon: "👶", pts: 3 },
-    { name: "Giant inflatable snow globe", icon: "🔮", pts: 3 }
+    { name: "Giant inflatable snow globe", icon: "🔮", pts: 3 },
+    { name: "Poinsettia or holly berries", icon: "🌺", pts: 1 },
+    { name: "Stocking", icon: "🧦", pts: 1 },
+    { name: "Gingerbread house", icon: "🏠" },
+    { name: "Fake snow", icon: "❄️", hint: "Snow blanket, spray snow or a snow machine" },
+    { name: "Giant ornament", icon: "🪩" },
+    { name: "Sled or sledding", icon: "🏔️", hint: "A sled, or someone sledding" },
+    { name: "Train", icon: "🚂", hint: "Light-up or toy train", pts: 3 }
   ]},
   { key: "characters", title: "Characters", short: "Characters", icon: "🎅", tagline: "Light-up, inflatable or statue all count", pts: 2,
-    how: "10 characters to find. Light-up, inflatable or statue all count. 2–3 pts each.", items: [
+    how: "16 characters to find. Light-up, inflatable or statue all count. 2–3 pts each.", items: [
     { name: "Santa Claus", icon: "🎅" },
     { name: "Snowman", icon: "⛄" },
     { name: "Reindeer", icon: "🦌" },
@@ -87,14 +96,22 @@ const CATEGORIES = [
     { name: "Nutcracker or toy soldier", icon: "💂", pts: 3 },
     { name: "The Grinch", icon: "💚", pts: 3 },
     { name: "Christmas flamingo", icon: "🦩", hint: "Dressed up for Christmas", pts: 3 },
-    { name: "Christmas gnome", icon: "🧙", hint: "Dressed up for Christmas", pts: 3 }
+    { name: "Christmas gnome", icon: "🧙", hint: "Dressed up for Christmas", pts: 3 },
+    { name: "Penguin", icon: "🐧" },
+    { name: "Angel", icon: "👼" },
+    { name: "Rudolph", icon: "🦌", hint: "Red nose and all" },
+    { name: "Disney character", icon: "🏰", hint: "Mickey, Minnie, Olaf… any Disney character" },
+    { name: "Mrs. Claus", icon: "🤶", pts: 3 },
+    { name: "Abominable Snowman", icon: "👣", hint: "Bumble, the big white snow monster", pts: 3 }
   ]},
   { key: "wild", title: "Wildcards", short: "Wildcards", icon: "🃏", tagline: "Team challenges for big points", pts: 3,
-    how: "4 team challenges worth 3–4 pts each.", items: [
+    how: "6 team challenges worth 2–4 pts each.", items: [
     { name: "Team selfie at a gas pump", icon: "⛽", hint: "Whole team in the shot" },
     { name: "Christmas movie quote", icon: "🎬", hint: "Your favorite line", video: true },
     { name: "Social post with #phmbSH2026", icon: "📱", hint: "Upload a screenshot", pts: 4 },
-    { name: "Merry Christmas to a stranger", icon: "🗣️", hint: "Ask before you film", pts: 4, video: true }
+    { name: "Merry Christmas to a stranger", icon: "🗣️", hint: "Ask before you film", pts: 4, video: true },
+    { name: "Photo of a rival team", icon: "📸", hint: "Catch another team in the shot", pts: 2 },
+    { name: "High-five a snowman", icon: "🙌", hint: "Film the high five", pts: 2, video: true }
   ]}
 ];
 
