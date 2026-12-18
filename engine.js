@@ -596,8 +596,11 @@ function startSnow(canvasId) {
     return { x: Math.random() * W, y: top ? -30 * dpr : Math.random() * H, z, r: (1 + z * z * 4) * dpr, vy: (.3 + z * 1.1) * dpr,
       vx: (Math.random() - .5) * .3 * dpr, w: Math.random() * 6.28, ws: .006 + Math.random() * .02, a: .3 + z * .6 }; };
   const flakes = Array.from({ length: count }, () => mk());
-  let last = performance.now();
-  (function frame(now) {
+  let last = performance.now(), idle = false;
+  // a page can pause the snow to save battery (canvas data-paused); c.resumeSnow() starts it again
+  c.resumeSnow = () => { if (!idle) return; idle = false; last = performance.now(); requestAnimationFrame(frame); };
+  function frame(now) {
+    if (c.dataset.paused) { idle = true; g.clearRect(0, 0, W, H); return; }
     const dt = Math.min(3, (now - last) / 16.7 || 1); last = now;
     const wind = Math.sin(now / 7000) * .35 * dpr, sp8 = reduce ? .4 : 1;
     g.clearRect(0, 0, W, H);
@@ -609,7 +612,8 @@ function startSnow(canvasId) {
     }
     g.globalAlpha = 1;
     requestAnimationFrame(frame);
-  })(last);
+  }
+  frame(last);
 }
 
 // Realistic procedural full moon (near-side layout), drawn once into a canvas.
