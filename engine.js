@@ -244,8 +244,8 @@ const SOUND = (() => {
   const play = fn => { if (muted) return; try { init(); fn(); } catch (e) { console.warn("sound", e); } };
 
   // ---------- lofi Christmas soundtrack ----------
-  // Public-domain carol melodies (Jingle Bells, 1857; Deck the Halls, traditional Welsh) in an original lofi arrangement.
-  let mBus, crackle, mPlaying = false, mTimer = null, mNext = 0, mStep = 0;
+  // Public-domain carol melodies (Jingle Bells, 1857; Deck the Halls, traditional Welsh) in an original lofi arrangement, no vinyl crackle.
+  let mBus, mPlaying = false, mTimer = null, mNext = 0, mStep = 0;
   const BPM = 76, S16 = 60 / BPM / 4;
   const V = {                        // [bass root, rootless electric-piano voicing]
     C9: [36, [52, 55, 59, 62]], C69: [36, [52, 55, 57, 62]], Am9: [33, [55, 59, 60, 64]], Dm9: [38, [53, 57, 60, 64]],
@@ -303,17 +303,6 @@ const SOUND = (() => {
     const send = ctx.createGain(); send.gain.value = .3;
     mBus.connect(wob).connect(lp).connect(master); lp.connect(send).connect(verbIn);
   }
-  // vinyl crackle bed
-  function crackleOn() {
-    const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * 3, sr), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) {
-      d[i] = (Math.random() * 2 - 1) * .012;
-      if (Math.random() < .0007) { const amp = (Math.random() < .5 ? -1 : 1) * (.25 + Math.random() * .6); for (let k = 0; k < 4 && i + k < d.length; k++) d[i + k] += amp * Math.pow(.45, k); }
-    }
-    crackle = ctx.createBufferSource(); crackle.buffer = b; crackle.loop = true;
-    const hp = ctx.createBiquadFilter(), g = ctx.createGain(); hp.type = "highpass"; hp.frequency.value = 700; g.gain.value = .5;
-    crackle.connect(hp).connect(g).connect(mBus); crackle.start();
-  }
   function mPlayStep(s, t0) {
     const bar = Math.floor(s / 16), pos = s % 16, { sec, b, pass } = songAt(bar), S = SEC[sec], bus = mBus;
     const t = t0 + (pos % 4 === 2 ? S16 * .3 : 0);                // lazy swing on the off-beats
@@ -354,12 +343,10 @@ const SOUND = (() => {
     get playing() { return mPlaying; },
     start() {
       if (mPlaying) return; init(); mInit(); mPlaying = true; mStep = 0; mNext = ctx.currentTime + .1;
-      if (!crackle) crackleOn();
       fadeTo(.9, 3); mTimer = setInterval(mSchedule, 60); mSchedule();
     },
     stop(fade = 1.5) {
       if (!mPlaying) return; mPlaying = false; clearInterval(mTimer); fadeTo(0, fade);
-      const c = crackle; crackle = null; if (c) setTimeout(() => { try { c.stop(); } catch {} }, fade * 1000 + 200);
     },
     duck(sec = 3) {
       if (!mPlaying) return; const t = ctx.currentTime;
@@ -367,7 +354,7 @@ const SOUND = (() => {
       mBus.gain.linearRampToValueAtTime(.2, t + .2); mBus.gain.setValueAtTime(.2, t + sec); mBus.gain.linearRampToValueAtTime(.9, t + sec + 1.5);
     },
     // for offline previews: schedule N steps immediately
-    prerender(steps, from = 0) { init(); mInit(); mBus.gain.value = .9; crackleOn(); for (let i = 0; i < steps; i++) mPlayStep(from + i, .1 + i * S16); return .1 + steps * S16; }
+    prerender(steps, from = 0) { init(); mInit(); mBus.gain.value = .9; for (let i = 0; i < steps; i++) mPlayStep(from + i, .1 + i * S16); return .1 + steps * S16; }
   };
 
   // ---------- finale: twinkling arpeggio suspense track (original composition) ----------
