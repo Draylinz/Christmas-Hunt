@@ -9,12 +9,12 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=20"></script>
-<script src="engine.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="engine.js?v=21"></script>
 </head>
 <body>
 
@@ -24,7 +24,7 @@
   <div class="gate-osd tl">PLAY ▶</div>
   <div class="gate-osd br">XMAS 2026</div>
   <div class="gate-inner">
-    <div class="gate-signal" id="gateSignal">❄ LOFI CHRISTMAS ❄</div>
+    <h1 class="gate-title" id="gateTitle"><span class="script">Pleasant Hill</span><span class="main">Christmas Scavenger Hunt</span></h1>
     <button id="enterBtn" class="enter-btn">TAP TO ENTER</button>
     <div class="gate-hint">🎧 sound on for the full experience</div>
   </div>
@@ -167,7 +167,7 @@
         <div class="in-team neon" id="inTeam"></div>
         <p class="small center" id="inNote">See you on hunt night. Keep this page handy. It turns into your game board when the hunt starts.</p>
         <button class="purple" onclick="shareInvite()">📨 Invite your crew</button>
-        <button class="ghost" onclick="toggleChat(true)">💬 Open the group chat</button>
+        <button class="chat-cta" onclick="toggleChat(true)">💬 Open the group chat</button>
         <p class="small center" style="margin-top:12px"><a class="link" onclick="leave()">Switch team</a></p>
       </div>
 
@@ -233,7 +233,8 @@
 </main>
 
 <!-- CHAT -->
-<button class="chatbtn hidden" id="chatBtn" onclick="toggleChat()">💬<span class="badge hidden" id="badge">0</span></button>
+<button class="chatbtn hidden" id="chatBtn" onclick="toggleChat()"><span class="ci">💬</span><span class="cl" id="chatBtnLabel">Group chat</span><span class="badge hidden" id="badge">0</span></button>
+<div class="chatpeek hidden" id="chatPeek" onclick="toggleChat(true)"></div>
 <div class="chatpanel hidden" id="chatPanel">
   <div class="chathead">
     <div class="ptabs"><button id="ptChat" class="active" onclick="setPanel('chat')">💬 Chat<span class="pdot hidden" id="chatDot"></span></button><button id="ptBoard" onclick="setPanel('board')">🏆 Leaderboard</button></div>
@@ -272,6 +273,7 @@ let unsubTeam, unsubThumbs, entered = false;
 let musicOn = store.get("music") ? store.get("music") === "on" : HUNT.music !== false;
 
 document.title = HUNT.title; $("title").textContent = HUNT.shortTitle || HUNT.title;
+if (HUNT.heroLines && HUNT.heroLines.length === 2) $("gateTitle").innerHTML = `<span class="script">${esc(HUNT.heroLines[0])}</span><span class="main">${esc(HUNT.heroLines[1])}</span>`;
 $("tagline").textContent = HUNT.tagline || ""; $("whenLabel").textContent = HUNT.whenLabel || "";
 // hero title: a script neon sign on top, then block letters that each power on like their own neon tube
 (function heroTitle() {
@@ -413,7 +415,7 @@ addEventListener("resize", () => { if (Math.abs(innerWidth - strandW) > 40) { st
   const tiles = [
     ...CATEGORIES.map(c => [c.icon, c.title, c.how || `${c.items.length} to find. ${c.pts} pt${c.pts === 1 ? "" : "s"} each.`]),
     ...(CATEGORIES.length ? [] : [["📋", "The challenge list", "Coming soon. When the hunt starts, this page turns into your game board: pick a challenge, snap a photo or video, and the points land instantly."]]),
-    ["⚡", "Expect the unexpected", "The host can drop surprise pop-ups and flash bonuses on every phone at any moment."],
+    ["⚡", "Surprise pop-ups", "Keep your phone handy. Pop-ups will appear at random with quick scenarios and trivia questions, and each one is a chance at bonus points."],
     ["❄️", "Snowball Fight", `Share your location and, ${HUNT.proximityStartMinutes || 0} minutes in, your phone pings with the name of any rival player within ${fmtRange(HUNT.proximityFeet)}. A SNOWBALL THEM button lights up on both teams' phones: first to tap steals ${GT.steal} points. Passengers tap only!`],
     ["💬", "Group chat", "The group chat is open now. Friendly trash talk is encouraged."],
     ["🏆", "Glory & gallery", "Watch every team's score move live on the leaderboard. Most points wins, and every photo and video gets revealed at the end."]
@@ -726,6 +728,8 @@ function placePanel() {
   p.classList.toggle("docked", dock);
   p.classList.toggle("hidden", !dock && !chatOpen);
   $("chatBtn").classList.toggle("hidden", dock || !(me.name && me.teamId));
+  $("chatBtnLabel").textContent = chatOpen && !dock ? "Close chat" : "Group chat";
+  if (chatOpen || dock) hidePeek();
   if (chatVisible()) { unread = 0; updBadge(); }
 }
 dockMQ.addEventListener?.("change", placePanel);
@@ -741,9 +745,18 @@ function setPanel(t) {
 }
 function openPanel(t) { setPanel(t); if (!isDocked()) toggleChat(true); }
 function updBadge() {
-  $("badge").textContent = unread; $("badge").classList.toggle("hidden", !unread);
+  $("badge").textContent = unread; $("badge").classList.toggle("hidden", !unread); $("chatBtn").classList.toggle("has-unread", !!unread);
   $("chatDot").textContent = unread; $("chatDot").classList.toggle("hidden", !unread);
 }
+// a little speech bubble above the chat button previews the newest message for a few seconds
+let peekTimer = null;
+function showPeek(m) {
+  if (!m || !(me.name && me.teamId) || isDocked()) return;
+  const who = m.kind === "feed" ? "" : `<b>${esc(m.name || "Someone")}</b> `, txt = String(m.text || "");
+  $("chatPeek").innerHTML = `${who}${esc(txt.length > 90 ? txt.slice(0, 90) + "…" : txt)}<span class="peek-tap">Tap to open the chat</span>`;
+  $("chatPeek").classList.remove("hidden"); clearTimeout(peekTimer); peekTimer = setTimeout(hidePeek, 6000);
+}
+function hidePeek() { clearTimeout(peekTimer); $("chatPeek")?.classList.add("hidden"); }
 function postChat() { const i = $("chatInput"); sendChat(me.name, me.team, i.value); i.value = ""; }
 listenChat(msgs => {
   const log = $("chatLog"), atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
@@ -751,7 +764,7 @@ listenChat(msgs => {
   if (atBottom || chatSeen === null) log.scrollTop = 1e9;
   const fresh = chatSeen === null ? [] : msgs.filter(m => !chatSeen.has(m.id) && !(m.name === me.name && m.team === me.team));
   chatSeen = new Set(msgs.map(m => m.id));
-  if (fresh.length && !chatVisible()) { unread += fresh.length; updBadge(); }
+  if (fresh.length && !chatVisible()) { unread += fresh.length; updBadge(); showPeek(fresh.filter(m => m.kind === "user" || m.kind === "host").pop()); }
   if (fresh.some(m => m.kind === "user" || m.kind === "host")) SFX.chat();
 });
 
