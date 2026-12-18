@@ -551,6 +551,36 @@ body.lb-open{overflow:hidden}
 .tag-btn:disabled{animation:none;opacity:.6}
 @keyframes tagpulse{50%{transform:scale(1.04);box-shadow:0 0 24px var(--purple),0 0 70px var(--purpleglow),inset 0 0 22px rgba(95,216,255,.6)}}
 .tag-safe{margin-top:12px!important;color:var(--amber)!important}
+/* Snowball Fight tap battle */
+.tag-overlay{overflow-y:auto;align-items:safe center}
+.eventbox.tagbox.open{padding:18px 16px}
+.tag-kicker{font-family:VT323,monospace;font-size:20px;letter-spacing:.16em;color:var(--purple);text-shadow:0 0 8px var(--purpleglow)}
+.eventbox.tagbox h2.tag-near{margin:4px 0 4px;font-size:clamp(22px,6.4vw,32px);line-height:1.12}
+.tag-near span{display:block;font-size:1.15em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 10px var(--purple),0 0 26px var(--purpleglow);overflow-wrap:anywhere}
+.eventbox p.tag-how{font-size:15.5px;margin:6px 0 2px}
+.tagbox.open .tag-clock{font-size:48px;margin:4px 0 0}
+.tag-clock.low{color:var(--red2);text-shadow:0 0 10px var(--red),0 0 30px var(--redglow)}
+button.snowball{position:relative;width:min(50vw,190px);height:min(50vw,190px);margin:8px auto 10px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:VT323,monospace;font-size:clamp(42px,12vw,60px);font-weight:400;letter-spacing:0;text-transform:none;color:#0b2a45;text-shadow:none;
+  background:radial-gradient(circle at 35% 30%,#fff 0%,#eef7ff 35%,#bcdcf5 70%,#8fbde3 100%);border:3px solid #dff1ff;
+  box-shadow:0 0 18px rgba(200,235,255,.8),0 0 50px var(--purpleglow),inset -12px -16px 30px rgba(70,120,170,.45);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button.snowball:hover{filter:none;box-shadow:0 0 18px rgba(200,235,255,.8),0 0 50px var(--purpleglow),inset -12px -16px 30px rgba(70,120,170,.45)}
+button.snowball:disabled{background:radial-gradient(circle at 35% 30%,#fff 0%,#e6eef6 40%,#a9c2d8 100%);border-color:#dff1ff;color:#456;opacity:.9;cursor:default}
+button.snowball.go{animation:snowpulse .9s ease-in-out infinite}
+button.snowball.hit{animation:snowhit .12s ease-out}
+@keyframes snowpulse{50%{box-shadow:0 0 30px #fff,0 0 70px var(--purpleglow),inset -12px -16px 30px rgba(70,120,170,.45)}}
+@keyframes snowhit{50%{transform:scale(.92)}}
+.snowball .puff{position:absolute;left:50%;top:18%;font-style:normal;font-size:28px;color:#fff;pointer-events:none;text-shadow:0 0 10px #fff;animation:puff .7s ease-out forwards}
+@keyframes puff{to{transform:translate(var(--dx),-150px) scale(.4);opacity:0}}
+.tag-score{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0}
+.tag-score.final{margin:10px 0 0}
+.tag-score .ts{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.tag-score .ts b{font-family:VT323,monospace;font-size:42px;line-height:1;font-weight:400}
+.tag-score .ts.me b{color:var(--green);text-shadow:0 0 10px var(--greenglow)}
+.tag-score .ts.them b{color:var(--red2);text-shadow:0 0 10px var(--redglow)}
+.tag-score .ts span{max-width:100%;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag-score i{font-style:normal;font-family:VT323,monospace;font-size:20px;color:var(--muted)}
 .eventbox .result.lost{color:var(--red2);text-shadow:0 0 10px var(--red)}
 
 /* ===== end-of-game finale ===== */
