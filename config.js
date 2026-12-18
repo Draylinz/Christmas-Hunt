@@ -38,9 +38,10 @@ const HUNT = {
   music: true,              // play the lofi Christmas soundtrack on the landing page
   autoEvents: false,        // true = the EVENTS below fire on their own at random times. Off for now; the host can still send pop-ups and bonuses by hand.
 
-  // Live location (players opt in during the hunt; only you see the map)
+  // Live location (every player is asked to share during the hunt; only you see the map)
   location: true,           // ask players to share their location while hunting
-  proximityFeet: 5280,      // ding both phones when players from different teams get this close (5280 ft = 1 mile; 0 = off)
+  proximityFeet: 1980,      // ding both phones when players from different teams get this close (1980 ft = 3/8 mile, about 6½ football fields; 0 = off)
+  proximityLabel: "3/8 of a mile", // how that distance is worded on players' phones
   snowball: { steal: 3, seconds: 60, cooldownMinutes: 10 }, // Snowball Fight: when rivals are in range, the first team to tap steals points (steal: 0 = off)
   proximityTestStartSeconds: 15, // in a short test round (5 minutes or less) alerts start after this many seconds instead
   proximityStartMinutes: 10 // proximity alerts stay quiet for the first N minutes of the hunt
