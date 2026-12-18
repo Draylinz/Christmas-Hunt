@@ -31,7 +31,7 @@ CATEGORIES.forEach(c => c.items.forEach((it, i) => {
   ITEMS[id] = { id, name: o.name, icon: o.icon || c.icon, hint: o.hint || "", cat: c.key, pts: o.pts ?? c.pts, video: !!o.video };
 }));
 const ITEM_TOTAL = Object.keys(ITEMS).length;
-const GT = Object.assign({ steal: 3, seconds: 60, cooldownMinutes: 10 }, HUNT.snowball || HUNT.ghostTag || {});   // Snowball Fight settings
+const GT = Object.assign({ pts: 2, seconds: 15, ready: 3, cooldownMinutes: 10 }, HUNT.snowball || {});   // Snowball Fight settings
 
 /* Live leaderboard rows (shared by player + host) */
 function boardHTML(teams, myId, prev = {}) {
@@ -472,6 +472,23 @@ const SOUND = (() => {
       });
       synth({ f: 90, glide: 55, at: .02, dur: .35, type: "sine", vol: .25, voices: 1, verb: .1 });
       jingle({ at: .7, vol: .1, n: 7 });
+    }),
+
+    // Snowball Fight pop-up: a shake of sleigh bells, then "Jingle bells, jingle bells, jingle all the way" (1857) on glockenspiel
+    snowAlert: () => play(() => {
+      for (let i = 0; i < 6; i++) jingle({ at: i * .09, vol: .14 - i * .015, n: 7 });
+      const q = .15;   // one eighth note
+      [[76, 0], [76, 1], [76, 2, 2], [76, 4], [76, 5], [76, 6, 2], [76, 8], [79, 9], [72, 10, 1.5], [74, 11.5, .5], [76, 12, 3]].forEach(([n, s, len = 1]) => {
+        bell({ f: N(n + 12), at: .35 + s * q, dur: .5 + len * .25, vol: .12, verb: .35, delay: .2 });
+        bell({ f: N(n), at: .35 + s * q, dur: .45 + len * .2, vol: .07, parts: EP, verb: .3 });
+      });
+      jingle({ at: .35 + 12 * q, vol: .12, n: 8 });
+    }),
+
+    // one snowball thrown: a soft crunch and a tiny random chime
+    snowTap: () => play(() => {
+      noise({ dur: .07, vol: .12, type: "bandpass", f: 700 + Math.random() * 900, q: 1.2, a: .002, verb: .05 });
+      bell({ f: N([84, 88, 91, 96][Math.floor(Math.random() * 4)]), dur: .22, vol: .045, verb: .12 });
     }),
 
     // VHS tape hiss for the intro
