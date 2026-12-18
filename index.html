@@ -9,11 +9,11 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=26"></script>
+<script src="config.js?v=27"></script>
 <script src="engine.js?v=26"></script>
 </head>
 <body>
@@ -426,7 +426,7 @@ addEventListener("resize", () => { if (Math.abs(innerWidth - strandW) > 40) { st
     ...CATEGORIES.map(c => [c.icon, c.title, c.how || `${c.items.length} to find. ${c.pts} pt${c.pts === 1 ? "" : "s"} each.`]),
     ...(CATEGORIES.length ? [] : [["📋", "The challenge list", "Coming soon. When the hunt starts, this page turns into your game board: pick a challenge, snap a photo or video, and the points land instantly."]]),
     ["⚡", "Surprise pop-ups", "Keep your phone handy. Pop-ups will appear at random with quick scenarios and trivia questions, and each one is a chance at bonus points."],
-    ["❄️", "Snowball Fight", `Your phone shares its location during the hunt. ${HUNT.proximityStartMinutes || 0} minutes in, if a rival team comes within ${fmtRange(HUNT.proximityFeet)}, both teams get a pop-up. Tap the snowball as fast as you can for ${GT.seconds} seconds: the team with the most taps gets +${GT.pts} points. Passengers tap only!`],
+    ["❄️", "Snowball Fight", `Your phone shares its location during the hunt. ${HUNT.proximityStartMinutes || 0} minutes in, if you and a player from another team get within ${fmtRange(HUNT.proximityFeet)}, you two go 1-on-1. Tap the snowball as fast as you can for ${GT.seconds} seconds: most taps wins +${GT.pts} points for your team. Passengers tap only!`],
     ["💬", "Group chat", "The group chat is open now. Friendly trash talk is encouraged."],
     ["🏆", "Glory & gallery", "Watch every team's score move live on the leaderboard. Most points wins, and every photo and video gets revealed at the end."]
   ];
@@ -960,9 +960,9 @@ async function alertNear(list) {
   if (quiet.length) { SOUND.proximity(); toast(quiet.length === 1 ? `📡 ${quiet[0].team} is within ${range}!` : `📡 Rivals within ${range}: ${quiet.map(o => o.team).join(", ")}`); }
 }
 
-/* ---------- Snowball Fight: a rival team in range → both teams get a pop-up and a 15-second tap battle.
-   Every phone counts its own taps and saves them to a small scoreboard; the team with the most taps
-   (all its phones added up) gets GT.pts, and a tie pays both. The result is written once, into "claimedBy". ---------- */
+/* ---------- Snowball Fight (1-on-1): when two players from different teams get close, only those two phones get
+   the pop-up. A get-ready bar, then a 15-second tap battle; most taps wins GT.pts for that player's team (a tie
+   pays both). Teammates just get a heads-up. The result is written once, into the event's "claimedBy". ---------- */
 const TAG = { id: null, ev: null, mode: null, timer: null, sync: null, close: null, unsub: null, seen: {}, count: 0, sent: 0, taps: {} };
 async function startTag(o) {
   if (!GT.pts || !me.teamId || !o.teamId || o.teamId === me.teamId || phase(state) !== "running") return false;
@@ -975,8 +975,9 @@ async function startTag(o) {
       const cur = await tx.get(ref), old = await tx.get(prev);
       if (cur.exists || (old.exists && Date.now() - old.data().firedAtMs < win)) return;   // one fight per pair of teams per cooldown
       const now = Date.now();
-      tx.set(ref, { type: "tag", title: `❄️ Snowball Fight: ${me.team} vs ${o.team}`, teams: [me.teamId, o.teamId],
+      tx.set(ref, { type: "tag", title: `❄️ Snowball Fight: ${me.name} (${me.team}) vs ${o.name || "?"} (${o.team})`, teams: [me.teamId, o.teamId],
         names: { [me.teamId]: me.team, [o.teamId]: o.team }, near: { [me.teamId]: me.name, [o.teamId]: o.name || "" },
+        players: { [me.teamId]: locKey(), [o.teamId]: o.id || playerKey(o.teamId, o.name || "") },
         firedAtMs: now, expiresAtMs: now + (GT.ready + GT.seconds) * 1000, pts: GT.pts, claimedBy: null });
       made = true;
     });
@@ -985,44 +986,73 @@ async function startTag(o) {
 }
 function onTag(id, e) {
   if (!me.teamId || !(e.teams || []).includes(me.teamId)) return;
+  const mine = !e.players || e.players[me.teamId] === locKey(), rid = e.teams.find(t => t !== me.teamId);
   if (e.claimedBy) {   // the result is in
-    if (TAG.seen[id] !== "done" && (TAG.id === id || (!TAG.mode && Date.now() - e.firedAtMs < 120000))) { TAG.seen[id] = "done"; showSnowResult(id, e); }
+    if (TAG.seen[id] === "done") return;
+    if (mine && (TAG.id === id || (!TAG.mode && Date.now() - e.firedAtMs < 120000))) { TAG.seen[id] = "done"; showSnowResult(id, e); }
+    else if (!mine && TAG.seen[id] === "watch") { TAG.seen[id] = "done"; setTimeout(() => toast(snowLine(e)), 3000); }   // after any leaderboard toast
     return;
   }
-  if (TAG.seen[id] || TAG.mode || phase(state) !== "running" || Date.now() - e.firedAtMs > 20000) return;
+  if (TAG.seen[id] || phase(state) !== "running" || Date.now() - e.firedAtMs > 20000) return;
+  if (!mine) {   // a teammate is the one fighting: just let this phone know
+    TAG.seen[id] = "watch"; SOUND.chat();
+    toast(`❄️ ${e.near?.[me.teamId] || "A teammate"} is in a snowball fight with ${e.near?.[rid] || "a rival"} from ${e.names?.[rid] || "another team"}!`);
+    return;
+  }
+  if (TAG.mode) return;
   TAG.seen[id] = "open"; startSnowFight(id, e);
 }
+// result line for teammates who weren't the ones tapping
+function snowLine(e) {
+  const [res, a, b] = String(e.claimedBy).split("|"), rid = e.teams.find(t => t !== me.teamId), pts = e.pts || GT.pts;
+  return res === "none" ? "❄️ The snowball fight fizzled. Nobody threw a snowball."
+    : res === "tie" ? `❄️ Snowball fight tie, ${a}–${b}! Both teams get +${pts}.`
+    : res === me.teamId ? `❄️ ${e.near?.[me.teamId] || "Your teammate"} won the snowball fight! +${pts} for ${me.team}`
+    : `❄️ ${e.near?.[rid] || "The other team"} won that snowball fight.`;
+}
 const snowRef = id => db.collection(COL.state).doc("snow_" + id);   // tap scoreboard: one field per phone, { "teamId__player": taps }
-const snowSum = (taps, t) => Object.entries(taps || {}).reduce((n, [k, v]) => k.startsWith(t + "__") ? n + (+v || 0) : n, 0);
+// a team's taps = its fighter's taps (1-on-1); older fights without "players" add up every phone on the team
+const snowSum = (taps, t, e) => e?.players ? +(taps?.[e.players[t]] || 0)
+  : Object.entries(taps || {}).reduce((n, [k, v]) => k.startsWith(t + "__") ? n + (+v || 0) : n, 0);
 function startSnowFight(id, e) {
   stopSnowFight();
-  const rid = e.teams.find(t => t !== me.teamId), rival = e.names?.[rid] || "A rival team", pts = e.pts || GT.pts, now = Date.now();
-  Object.assign(TAG, { id, ev: e, mode: "ready", rid, count: 0, sent: 0, taps: {}, lastN: null, goAt: now + GT.ready * 1000, endAt: now + (GT.ready + GT.seconds) * 1000 });
+  const rid = e.teams.find(t => t !== me.teamId), rival = e.names?.[rid] || "A rival team", foe = e.near?.[rid] || "", pts = e.pts || GT.pts, now = Date.now();
+  Object.assign(TAG, { id, ev: e, mode: "ready", rid, count: 0, sent: 0, taps: {}, lastN: null, t0: now, goAt: now + GT.ready * 1000, endAt: now + (GT.ready + GT.seconds) * 1000 });
   TAG.unsub = snowRef(id).onSnapshot(s => { TAG.taps = s.exists ? s.data() : {}; drawSnowScore(); }, () => {});
   SOUND.snowAlert(); if (navigator.vibrate) navigator.vibrate([150, 70, 150, 70, 300]);
   $("tagBox").innerHTML = `<div class="overlay tag-overlay"><div class="eventbox tagbox open">
     <div class="tag-kicker">❄️ Snowball Fight ❄️</div>
     <h2 class="neon tag-near"><span>${esc(rival)}</span>is near you!</h2>
-    <p class="tag-how">Quick! Tap the snowball as many times as you can. Most taps in ${GT.seconds} seconds gets <b>+${pts} points</b>!</p>
-    <div class="tag-clock" id="tagClock">Get ready…</div>
-    <button class="snowball" id="snowBtn" disabled aria-label="Throw a snowball"><span id="snowN">${GT.ready}</span></button>
-    <div class="tag-score"><div class="ts me"><b id="tsMe">0</b><span>${esc(me.team)}</span></div><i>vs</i><div class="ts them"><b id="tsThem">0</b><span>${esc(rival)}</span></div></div>
+    ${foe ? `<div class="tag-vs">1-on-1: <b>you</b> vs <b>${esc(foe)}</b></div>` : ""}
+    <div class="snow-msg" id="snowMsg">Get ready! Tap the snowball. The most taps in ${GT.seconds} seconds gets <b>+${pts} points</b>!</div>
+    <div class="snow-bar" id="snowBarWrap"><i id="snowBar"></i></div>
+    <div class="tag-clock" id="tagClock">GET READY</div>
+    <button class="snowball" id="snowBtn" disabled aria-label="Throw a snowball"><span id="snowN">❄️</span></button>
+    <div class="tag-score"><div class="ts me"><b id="tsMe">0</b><span>You</span></div><i>vs</i><div class="ts them"><b id="tsThem">0</b><span>${esc(foe || rival)}</span></div></div>
     <p class="small tag-safe">🚗 Passengers tap only. Drivers: eyes on the road.</p></div></div>`;
   $("snowBtn").addEventListener("pointerdown", ev => { ev.preventDefault(); snowTap(); });
   TAG.timer = setInterval(tickSnow, 100); tickSnow();
   TAG.sync = setInterval(() => syncSnow(), 400);
 }
 function tickSnow() {
-  const now = Date.now(), clock = $("tagClock"), btn = $("snowBtn"); if (!clock || !btn) return;
-  if (now < TAG.goAt) {
+  const now = Date.now(), clock = $("tagClock"), btn = $("snowBtn"), bar = $("snowBar"); if (!clock || !btn || !bar) return;
+  if (now < TAG.goAt) {   // get-ready bar fills left to right
+    bar.style.width = Math.min(100, (now - TAG.t0) / (TAG.goAt - TAG.t0) * 100) + "%";
     const n = Math.ceil((TAG.goAt - now) / 1000);
-    if (n !== TAG.lastN) { TAG.lastN = n; $("snowN").textContent = n; SOUND.tick(false); }
+    if (n !== TAG.lastN) { TAG.lastN = n; SOUND.tick(false); }
     return;
   }
-  if (TAG.mode === "ready") { TAG.mode = "go"; btn.disabled = false; btn.classList.add("go"); $("snowN").textContent = "TAP!"; SOUND.tick(true); }
-  if (now < TAG.endAt) { const left = (TAG.endAt - now) / 1000; clock.textContent = Math.ceil(left); clock.classList.toggle("low", left <= 5); return; }
-  if (TAG.mode === "go") {   // time! save the final count, then settle it a few seconds later so slower phones' taps land too
-    TAG.mode = "wait"; btn.disabled = true; btn.classList.remove("go"); clock.classList.remove("low"); clock.textContent = "Time! Counting snowballs…";
+  if (TAG.mode === "ready") {
+    TAG.mode = "go"; btn.disabled = false; btn.classList.add("go"); $("snowN").textContent = "TAP!";
+    $("snowMsg").innerHTML = "<b>GO!</b> Tap the snowball as fast as you can!"; $("snowBarWrap").classList.add("go"); bar.style.width = "0%"; SOUND.tick(true);
+  }
+  if (now < TAG.endAt) {   // the same bar now fills over the 15 seconds
+    const left = (TAG.endAt - now) / 1000; bar.style.width = Math.min(100, (now - TAG.goAt) / (TAG.endAt - TAG.goAt) * 100) + "%";
+    clock.textContent = Math.ceil(left); clock.classList.toggle("low", left <= 5); $("snowBarWrap").classList.toggle("low", left <= 5); return;
+  }
+  if (TAG.mode === "go") {   // time! save the final count, then settle it a few seconds later so the other phone's taps land too
+    TAG.mode = "wait"; btn.disabled = true; btn.classList.remove("go"); clock.classList.remove("low"); clock.textContent = "TIME!"; bar.style.width = "100%";
+    $("snowMsg").textContent = "Counting snowballs…";
     syncSnow(true); clearInterval(TAG.timer);
     const id = TAG.id, ev = TAG.ev;
     setTimeout(() => awardSnow(id, ev).catch(err => console.warn("snow", err)), 3500 + Math.random() * 1500);
@@ -1045,8 +1075,8 @@ function syncSnow(force) {
 function drawSnowScore() {
   if (!$("tsMe")) return;
   const saved = +(TAG.taps?.[locKey()] || 0);
-  $("tsMe").textContent = snowSum(TAG.taps, me.teamId) - saved + TAG.count;
-  $("tsThem").textContent = snowSum(TAG.taps, TAG.rid);
+  $("tsMe").textContent = snowSum(TAG.taps, me.teamId, TAG.ev) - saved + TAG.count;
+  $("tsThem").textContent = snowSum(TAG.taps, TAG.rid, TAG.ev);
 }
 // settles a fight exactly once, no matter how many phones try
 async function awardSnow(id, e) {
@@ -1056,29 +1086,30 @@ async function awardSnow(id, e) {
     msg = null;
     const ev = await tx.get(evRef), tp = await tx.get(snowRef(id)), d = ev.data();
     if (!d || d.claimedBy) return;
-    const taps = tp.exists ? tp.data() : {}, a = snowSum(taps, A), b = snowSum(taps, B), pts = d.pts || GT.pts;
+    const taps = tp.exists ? tp.data() : {}, a = snowSum(taps, A, d), b = snowSum(taps, B, d), pts = d.pts || GT.pts;
+    const pn = t => d.near?.[t] ? `${d.near[t]} (${nm(t)})` : nm(t);
     const res = !a && !b ? "none" : a === b ? "tie" : a > b ? A : B, winners = res === "tie" ? [A, B] : res === "none" ? [] : [res];
     const snaps = await Promise.all(winners.map(t => tx.get(db.collection(COL.teams).doc(t))));
     tx.update(evRef, { claimedBy: `${res}|${a}|${b}` });
     snaps.forEach(s => { if (s.exists) tx.update(s.ref, { points: FV.increment(pts) }); });
-    msg = res === "none" ? `❄️ ${nm(A)} and ${nm(B)} crossed paths, but nobody threw a snowball.`
-      : res === "tie" ? `❄️ Snowball fight! ${nm(A)} and ${nm(B)} tied ${a}–${b}. Both teams get +${pts}!`
-      : `❄️ Snowball fight! ${nm(res)} out-threw ${nm(res === A ? B : A)} ${Math.max(a, b)}–${Math.min(a, b)} and won +${pts}!`;
+    msg = res === "none" ? `❄️ ${pn(A)} and ${pn(B)} crossed paths, but nobody threw a snowball.`
+      : res === "tie" ? `❄️ Snowball fight! ${pn(A)} and ${pn(B)} tied ${a}–${b}. Both teams get +${pts}!`
+      : `❄️ Snowball fight! ${pn(res)} out-threw ${pn(res === A ? B : A)} ${Math.max(a, b)}–${Math.min(a, b)} and won +${pts} for their team!`;
   });
   if (msg) sendChat("", "", msg, "feed");
 }
 function showSnowResult(id, e) {
   stopSnowFight();
   const [A] = e.teams, [res, a, b] = String(e.claimedBy).split("|"), mine = me.teamId === A ? +a : +b, theirs = me.teamId === A ? +b : +a;
-  const rid = e.teams.find(t => t !== me.teamId), rival = esc(e.names?.[rid] || "the other team"), pts = e.pts || GT.pts, won = res === me.teamId || res === "tie";
+  const rid = e.teams.find(t => t !== me.teamId), rival = esc(e.near?.[rid] || e.names?.[rid] || "the other team"), pts = e.pts || GT.pts, won = res === me.teamId || res === "tie";
   const body = res === "none" ? `<h2 class="neon">The snow melts…</h2><p>Nobody threw a snowball this time.</p>`
     : res === "tie" ? `<h2 class="neon">❄️ It's a tie!</h2><p>Both teams get</p><p class="result">+${pts} POINTS</p>`
-    : won ? `<h2 class="neon">❄️ Direct hit!</h2><p>You out-threw <b>${rival}</b></p><p class="result">+${pts} POINTS</p>`
+    : won ? `<h2 class="neon">❄️ Direct hit!</h2><p>You out-threw <b>${rival}</b></p><p class="result">+${pts} POINTS FOR ${esc(me.team).toUpperCase()}</p>`
     : `<h2 class="neon">🥶 ${rival} won this one</h2><p class="result lost">No points this time</p>`;
   if (won) SOUND.score(true); else if (res !== "none") SOUND.event("penalty");
   Object.assign(TAG, { id, mode: "done" });
   $("tagBox").innerHTML = `<div class="overlay tag-overlay"><div class="eventbox tagbox ${won ? "won" : res === "none" ? "faded" : "lost"}">${body}
-    ${res === "none" ? "" : `<div class="tag-score final"><div class="ts me"><b>${mine}</b><span>${esc(me.team)}</span></div><i>vs</i><div class="ts them"><b>${theirs}</b><span>${rival}</span></div></div>`}
+    ${res === "none" ? "" : `<div class="tag-score final"><div class="ts me"><b>${mine}</b><span>You</span></div><i>vs</i><div class="ts them"><b>${theirs}</b><span>${rival}</span></div></div>`}
     <button onclick="closeTag()">${won ? "Ho ho ho!" : "OK"}</button></div></div>`;
   TAG.close = setTimeout(closeTag, 8000);
 }
