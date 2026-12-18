@@ -16,7 +16,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 .hostgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
-@media (max-width:960px){.hostgrid{grid-template-columns:1fr}}
+@media (max-width:960px){.hostgrid{grid-template-columns:minmax(0,1fr)}}
 .bigclock{font-family:VT323,monospace;font-size:clamp(80px,16vw,140px);text-align:center;color:var(--red);line-height:.9;text-shadow:0 0 8px var(--red),0 0 28px var(--redglow),0 0 60px var(--redglow)}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .btns button{margin:0}
@@ -40,6 +40,26 @@ details summary{cursor:pointer;font-weight:600;color:var(--blue);margin:10px 0 4
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .leaflet-container{font-family:Rubik,sans-serif}
+.loccheck{margin-top:14px;padding-top:12px;border-top:1px solid rgba(43,255,138,.25)}
+.lc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.lc-head b{font-size:15px;letter-spacing:.04em}
+.lc-head .lc-sum{flex:1;font-size:14px;color:var(--muted)}
+.lc-head .lc-sum .bad{color:#ff8b9b;font-weight:700}.lc-head .lc-sum .warn{color:var(--amber);font-weight:700}.lc-head .lc-sum .good{color:var(--green);font-weight:700}
+.lc-head button{width:auto;margin:0;padding:7px 12px;font-size:12px}
+.lc-team{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px dashed rgba(255,255,255,.08)}
+.lc-team:first-child{border-top:0}
+.lc-tname{flex:0 0 160px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px;min-width:0}
+.lc-tname i{width:10px;height:10px;border-radius:50%;flex:none}
+.lc-tname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-tname small{color:var(--muted);font-weight:400;margin-left:2px}
+.lc-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.lc-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;font-size:13px;font-weight:600;border:1.5px solid;background:rgba(255,255,255,.03)}
+.lc-chip small{font-weight:400;font-size:11.5px;opacity:.85}
+.lc-chip.ok{border-color:rgba(43,255,138,.55);color:#c9ffe0}
+.lc-chip.idle{border-color:rgba(255,210,63,.7);color:#ffe9a8;background:rgba(255,210,63,.08)}
+.lc-chip.off{border-color:var(--red);color:#ffd5db;background:rgba(255,51,85,.16);box-shadow:0 0 8px rgba(255,51,85,.35)}
+.lc-chip.wait{border-color:rgba(255,255,255,.18);color:var(--muted)}
+@media (max-width:600px){.lc-team{flex-direction:column;gap:6px}.lc-tname{flex:none}}
 .dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.95) saturate(.6)}
 .leaflet-tooltip.pl{background:rgba(5,8,12,.85);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:600;box-shadow:none}
 .leaflet-tooltip.pl::before{display:none}
@@ -74,7 +94,12 @@ details summary{cursor:pointer;font-weight:600;color:var(--blue);margin:10px 0 4
       <button class="ghost" id="fitBtn">Center on everyone</button></div>
     <div id="map"></div>
     <div class="legend" id="legend"></div>
-    <p class="small" style="margin:8px 0 0">Players opt in when the hunt starts. Faded dots haven't updated in 2+ minutes (phone locked or page closed).</p>
+    <p class="small" style="margin:8px 0 0">Every player is asked to turn on location when the hunt starts. Faded dots haven't updated in 2+ minutes (phone locked or page closed).</p>
+    <div class="loccheck">
+      <div class="lc-head"><b>📡 Location check</b><span class="lc-sum" id="lcSum"></span>
+        <button class="ghost hidden" id="lcNudge" onclick="nudgeLocation()">📣 Remind them in chat</button></div>
+      <div id="lcList"></div>
+    </div>
   </div>
 
   <div class="card">
@@ -186,7 +211,7 @@ function drawMarkers() {
   if (!userMoved && locs.length) { clearTimeout(drawMarkers.t); drawMarkers.t = setTimeout(() => { if (!userMoved) fitAll(); }, 600); }
 }
 initMap();
-db.collection(COL.locations).onSnapshot(s => { locs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => typeof l.lat === "number"); drawMarkers(); }, () => {});
+db.collection(COL.locations).onSnapshot(s => { locs = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(l => typeof l.lat === "number"); drawMarkers(); setTimeout(renderLocCheck); }, () => {});
 setInterval(drawMarkers, 15000);
 let state = null, events = {}, teams = [], tick = null;
 $("mins").value = String(HUNT.defaultMinutes);
@@ -223,6 +248,7 @@ stateRef.onSnapshot(d => {
     renderEvents();
   };
   draw(); if (phase(state) === "running") tick = setInterval(draw, 1000);
+  renderLocCheck();
 }, e => { $("status").textContent = "⚠️ " + e.code; });
 
 /* events */
@@ -279,7 +305,52 @@ db.collection(COL.teams).orderBy("points", "desc").onSnapshot(s => {
   $("board").innerHTML = boardHTML(teams, null, hostPrev); hostPrev = Object.fromEntries(teams.map(t => [t.id, t.points]));
   const cur = $("aTeam").value;
   $("aTeam").innerHTML = teams.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join(""); if (cur) $("aTeam").value = cur;
+  renderLocCheck();
 });
+
+/* ---------- location check: every team member vs. who is actually sending a location ---------- */
+function locRoster() {
+  const now = Date.now(), byId = Object.fromEntries(locs.map(l => [l.id, l]));
+  return teams.map(t => ({ t, people: (t.members || []).map(name => {
+    const l = byId[playerKey(t.id, name)];
+    const st = !l ? "off" : now - (l.updatedAt || 0) > 120000 ? "idle" : "ok";
+    return { name, st, l };
+  }) }));
+}
+function renderLocCheck() {
+  if (!$("lcList") || !state) return;
+  const ph = phase(state), roster = locRoster(), all = roster.flatMap(r => r.people);
+  const n = { ok: 0, idle: 0, off: 0 }; all.forEach(p => n[p.st]++);
+  const running = ph === "running", order = { off: 0, idle: 1, ok: 2 };
+  if (!all.length) { $("lcSum").textContent = "No players have signed up yet."; $("lcList").innerHTML = ""; $("lcNudge").classList.add("hidden"); return; }
+  if (ph === "waiting") $("lcSum").textContent = `${all.length} player${all.length === 1 ? "" : "s"} signed up. Location turns on when you press Start.`;
+  else if (ph === "ended") $("lcSum").textContent = "The hunt is over, so location sharing has stopped.";
+  else $("lcSum").innerHTML = `<span class="good">${n.ok} of ${all.length} sharing</span>`
+    + (n.off ? ` · <span class="bad">${n.off} not sharing</span>` : "") + (n.idle ? ` · <span class="warn">${n.idle} gone quiet</span>` : "")
+    + (!n.off && !n.idle ? " · everyone's on the map 🎉" : "");
+  $("lcNudge").classList.toggle("hidden", !running || !(n.off + n.idle));
+  const sorted = [...roster].filter(r => r.people.length).sort((a, b) => {
+    const bad = r => r.people.filter(p => p.st !== "ok").length;
+    return running ? bad(b) - bad(a) || a.t.name.localeCompare(b.t.name) : a.t.name.localeCompare(b.t.name);
+  });
+  $("lcList").innerHTML = sorted.map(({ t, people }) => {
+    const chips = [...people].sort((a, b) => running ? order[a.st] - order[b.st] : 0).map(p => {
+      if (!running) return `<span class="lc-chip wait">${esc(p.name)}</span>`;
+      const note = p.st === "off" ? "not sharing" : p.st === "idle" ? `last seen ${ago(p.l.updatedAt)}` : "";
+      return `<span class="lc-chip ${p.st}" title="${p.st === "ok" ? `±${p.l.acc || "?"} m · ${ago(p.l.updatedAt)}` : ""}">${p.st === "ok" ? "🟢" : p.st === "idle" ? "🟡" : "🔴"} ${esc(p.name)}${note ? ` <small>${note}</small>` : ""}</span>`;
+    }).join("");
+    const okN = people.filter(p => p.st === "ok").length;
+    return `<div class="lc-team"><div class="lc-tname"><i style="background:${teamColor(t.id)};box-shadow:0 0 6px ${teamColor(t.id)}"></i><span>${esc(t.name)}</span>${running ? `<small>${okN}/${people.length}</small>` : ""}</div><div class="lc-chips">${chips}</div></div>`;
+  }).join("");
+}
+function nudgeLocation() {
+  const missing = locRoster().flatMap(r => r.people.filter(p => p.st !== "ok").map(p => p.name));
+  if (!missing.length) return toast("Everyone's sharing. Nice!");
+  const list = missing.length === 1 ? missing[0] : missing.slice(0, -1).join(", ") + " and " + missing[missing.length - 1];
+  sendChat("🎅 HOST", "", `📍 Location check: ${list}, your location isn't showing up on my map. Keep the hunt page open and tap "Turn on" on your game screen. It's part of the game!`, "host");
+  toast(`Reminder sent to ${missing.length} player${missing.length === 1 ? "" : "s"}`);
+}
+setInterval(renderLocCheck, 15000);
 let hUploads = [], hVotes = [], hAwards = {}, hRun = null, hUnsub = [], hTried = {};
 db.collection(COL.uploads).onSnapshot(s => {
   $("upCount").textContent = `· ${s.size} uploads`;
