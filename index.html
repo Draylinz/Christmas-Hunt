@@ -9,11 +9,11 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=27"></script>
+<script src="config.js?v=28"></script>
 <script src="engine.js?v=27"></script>
 </head>
 <body>
@@ -667,17 +667,19 @@ function mediaHTML(u) {
 }
 function tileHTML(id, name, pts, opts = {}) {
   const done = (myTeam?.done || []).includes(id), ups = myThumbs[id] || [], last = ups[ups.length - 1];
-  const cta = busy.has(id) ? "⏳ Uploading…" : opts.closedLabel || (done ? "✔ Found · add more" : opts.video ? "🎥 Tap to film" : "📸 Tap to upload");
+  const cta = busy.has(id) ? "⏳ Uploading…" : removing.has(id) ? "⏳ Deleting…" : opts.closedLabel || (done ? "✔ Found · add more" : opts.video ? "🎥 Tap to film" : "📸 Tap to upload");
+  const canDel = opts.canDel && ups.length && !busy.has(id) && !removing.has(id);
   const media = last ? mediaHTML(last) : `<div class="t-ico">${opts.icon || "❔"}</div>`;
-  return `<label class="tile ${done ? "done" : ""} ${last ? "has-media" : ""} ${opts.closed ? "expired" : ""} ${opts.cls || ""} ${busy.has(id) ? "busy" : ""}" data-id="${esc(id)}">
+  return `<label class="tile ${done ? "done" : ""} ${last ? "has-media" : ""} ${opts.closed ? "expired" : ""} ${opts.cls || ""} ${busy.has(id) || removing.has(id) ? "busy" : ""} ${canDel ? "can-del" : ""}" data-id="${esc(id)}">
     <input type="file" accept="${opts.video ? "video/*" : "image/*,video/*"}" ${opts.closed ? "disabled" : ""} onchange="onPick(this)">
     <div class="t-media">${media}</div>
     <span class="t-pts">${done ? "✔" : "+" + pts}</span>${ups.length > 1 ? `<span class="t-count">×${ups.length}</span>` : ""}
+    ${canDel ? `<button type="button" class="t-del" aria-label="Delete this upload" onclick="askDelete(event, '${esc(id)}')">✕</button>` : ""}
     ${opts.timer ? `<span class="t-timer">${opts.timer}</span>` : ""}
     <div class="t-cap"><b>${esc(name)}</b>${opts.hint ? `<small>${esc(opts.hint)}</small>` : ""}<em>${cta}</em></div>
     <div class="bar"><i></i></div></label>`;
 }
-const busy = new Set();
+const busy = new Set(), removing = new Set();
 
 function renderItems() {
   if (!myTeam) return;
@@ -707,7 +709,9 @@ function renderItems() {
   $("catTitle").textContent = `${c.icon} ${c.title}`;
   $("catCount").textContent = `${myFound(c)}/${c.items.length} found`;
   $("catNote").textContent = [c.tagline, lo === hi ? `${lo} pt${lo === 1 ? "" : "s"} each` : `${lo}–${hi} pts each`, "tap a square to snap it"].filter(Boolean).join(" · ");
-  $("items").innerHTML = c.items.map((_, i) => { const it = ITEMS[`${c.key}-${i}`]; return tileHTML(it.id, it.name, it.pts, { icon: it.icon, hint: it.hint, video: it.video }); }).join("");
+  const canDel = phase(state) === "running";   // ✕ to delete your team's upload, only while the hunt runs
+  $("items").innerHTML = c.items.map((_, i) => ITEMS[`${c.key}-${i}`]).sort((a, b) => a.pts - b.pts)   // lowest points first
+    .map(it => tileHTML(it.id, it.name, it.pts, { icon: it.icon, hint: it.hint, video: it.video, canDel })).join("");
 }
 // swipe left/right on the squares to move between sections
 (function secSwipe() {
@@ -785,6 +789,50 @@ async function onPick(input) {
     toast(awarded ? `🎄 +${awarded} for ${me.team}!` : "📸 Added to the gallery (no extra points).");
   } catch (e) { console.error(e); deny("Upload failed: " + (e.code || e.message)); }
   finally { busy.delete(id); renderItems(); }
+}
+
+/* ---------- deleting an upload: removes every upload your team has for that square, takes the points back,
+   and the square is ready to upload again ---------- */
+function askDelete(ev, id) {
+  ev.preventDefault(); ev.stopPropagation();
+  const item = ITEMS[id], ups = myThumbs[id] || [];
+  if (!item || !ups.length || removing.has(id) || busy.has(id)) return;
+  if (phase(state) !== "running") return deny("The hunt isn't running right now.");
+  SOUND.tap();
+  const done = (myTeam?.done || []).includes(id);
+  $("delAsk")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="delAsk" onclick="if(event.target===this)this.remove()"><div class="eventbox blue-box del-box">
+    <h2 class="neon">🗑️ Delete this upload?</h2>
+    <div class="del-thumb">${mediaHTML(ups[ups.length - 1])}</div>
+    <p class="del-name">${esc(item.name)}</p>
+    <p>${ups.length > 1 ? `This deletes all ${ups.length} of your team's uploads for this square` : "This deletes it from your team and the gallery"}${done ? ` and takes away <b>${item.pts} point${item.pts === 1 ? "" : "s"}</b>` : ""}. You can upload it again after.</p>
+    <div class="del-btns"><button class="ghost" onclick="SOUND.tap();$('delAsk').remove()">Keep it</button><button class="danger" onclick="doDelete('${esc(id)}')">🗑️ Delete it</button></div>
+  </div></div>`);
+}
+async function doDelete(id) {
+  $("delAsk")?.remove();
+  const item = ITEMS[id]; if (!item || removing.has(id) || !me.teamId) return;
+  if (phase(state) !== "running") return deny("The hunt isn't running right now.");
+  removing.add(id); renderItems();
+  try {
+    const teamRef = db.collection(COL.teams).doc(me.teamId);
+    let took = 0;
+    await db.runTransaction(async tx => {
+      took = 0;
+      const t = await tx.get(teamRef); if (!t.exists) throw new Error("Team not found");
+      const d = t.data(); if (!(d.done || []).includes(id)) return;
+      took = Math.min(item.pts, d.points || 0);
+      tx.update(teamRef, { points: (d.points || 0) - took, done: FV.arrayRemove(id) });
+    });
+    const snap = await db.collection(COL.uploads).where("teamId", "==", me.teamId).get();
+    const gone = snap.docs.filter(x => x.data().itemId === id);
+    await Promise.all(gone.map(x => x.ref.delete()));
+    gone.forEach(x => { const p = x.data().path; if (p) storage.ref(p).delete().catch(() => {}); });
+    if (took) sendChat("", "", `🗑️ ${me.team} deleted their ${item.name} upload (−${took})`, "feed");
+    SOUND.tap();
+    toast(took ? `🗑️ Deleted. −${took} for ${me.team}. Tap the square to upload it again.` : "🗑️ Deleted. Tap the square to upload it again.");
+  } catch (e) { console.error(e); deny("Couldn't delete: " + (e.code || e.message)); }
+  finally { removing.delete(id); renderItems(); }
 }
 
 /* ---------- scoreboard + who's coming ---------- */
