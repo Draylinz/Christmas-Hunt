@@ -1,0 +1,117 @@
+/* ================================================================
+   PLEASANT HILL CHRISTMAS SCAVENGER HUNT — SETTINGS
+   This is the only file you need to edit.
+   ================================================================ */
+
+// 1) Firebase project. This reuses the Spooky Hunt project (spooky-hunt-43fe0).
+//    The Christmas hunt keeps its data apart from the Halloween data (see dataPrefix below),
+//    so the Halloween site, teams and photos are left alone.
+const firebaseConfig = {
+  apiKey: "AIzaSyDDg8mNauujtXkulbwBuf2oN6ZE_cFx-YA",
+  authDomain: "spooky-hunt-43fe0.firebaseapp.com",
+  projectId: "spooky-hunt-43fe0",
+  storageBucket: "spooky-hunt-43fe0.firebasestorage.app",
+  messagingSenderId: "55440420970",
+  appId: "1:55440420970:web:d8c2ab6b508da6e5fe1a13"
+};
+
+// 2) General settings
+const HUNT = {
+  title: "Pleasant Hill Christmas Scavenger Hunt",
+  heroLines: ["Pleasant Hill", "Christmas Scavenger Hunt"],   // how the big title is split on the landing page
+  shortTitle: "Pleasant Hill Christmas Hunt",                  // shown in the top bar during the hunt
+
+  // Every collection and upload folder starts with this, so the Christmas hunt never touches the Halloween data.
+  dataPrefix: "xmas_",
+
+  defaultMinutes: 60,
+  maxFileMB: 200,
+
+  // Landing page (shown before the hunt starts)
+  // eventStart: when the countdown counts down to, in Eastern time (-05:00 in winter).
+  //   Example: "2026-12-19T18:00:00-05:00" is Friday, Dec 19 at 6:00 PM.
+  //   Leave it empty ("") and the countdown is hidden until you know the date.
+  eventStart: "",
+  whenLabel: "Date & time coming soon",
+  kicker: "This year, the whole neighborhood lights up",
+  tagline: "Grab your crew, bundle up, and hunt down the best Christmas lights in the neighborhood.",
+  music: true,              // play the lofi Christmas soundtrack on the landing page
+  autoEvents: false,        // true = the EVENTS below fire on their own at random times. Off for now; the host can still send pop-ups and bonuses by hand.
+
+  // Live location (players opt in during the hunt; only you see the map)
+  location: true,           // ask players to share their location while hunting
+  proximityFeet: 5280,      // ding both phones when players from different teams get this close (5280 ft = 1 mile; 0 = off)
+  snowball: { steal: 3, seconds: 60, cooldownMinutes: 10 }, // Snowball Fight: when rivals are in range, the first team to tap steals points (steal: 0 = off)
+  proximityTestStartSeconds: 15, // in a short test round (5 minutes or less) alerts start after this many seconds instead
+  proximityStartMinutes: 10 // proximity alerts stay quiet for the first N minutes of the hunt
+};
+
+/* 3) CHALLENGES
+   Empty for now. Each category shows up as a card in the game; tap it and it opens a grid of
+   squares, one per item, each with its own photo/video upload.
+   Items: { name, icon, hint, pts }  (pts is optional; it falls back to the category's pts)
+
+   To add the list later, copy this example inside the [ ] brackets and fill it in:
+
+  { key: "lights", title: "The Light List", icon: "🎄", tagline: "Find it. Snap it. Score it.", pts: 1,
+    how: "Tap a square, upload a photo or video, and the point lands instantly. 1 pt each.", items: [
+    { name: "Example item", icon: "⭐", hint: "A short hint shown under the name" },
+    { name: "Another item", icon: "🎁", hint: "Worth 2 points instead of 1", pts: 2 }
+  ]}
+*/
+const CATEGORIES = [
+];
+
+/* 4) END-OF-GAME VOTING
+   When the clock hits zero, every player votes in these polls (45 s each, can't vote for your own team).
+   The winning team of each poll gets FINALE.pts. A poll with no entries is skipped.
+   video: true = every video from the night. item: "lights-0" = every upload for that square
+   (the first item in the "lights" category is lights-0, the second is lights-1, and so on).
+
+   Example to add once the challenge list exists:
+    { key: "house", title: "Best Lit House", icon: "🏠", item: "lights-0", blurb: "Which house stole the show?" }
+*/
+const FINALE = {
+  pollSeconds: 45,
+  pts: 2,
+  polls: [
+    { key: "video", title: "Best Video", icon: "🎬", video: true, blurb: "Every clip from tonight. Pick the best one." }
+  ]
+};
+
+/* 5) LIVE EVENTS
+   Each one fires ONCE at a random moment inside its window (only when autoEvents is true).
+   window: [start, end] as a fraction of the hunt (0 = start, 1 = end).
+   e.g. [0.2, 0.5] = somewhere between 20% and 50% of the way through.
+   You can also fire any of these by hand from the host page.
+
+   Types:
+   - "message": just a pop-up on every phone
+       { type:"message", title, text }
+   - "bonus":   a limited-time task appears for everyone
+       { type:"bonus", title, text, task, pts, minutes, firstOnly }
+       firstOnly:true = only the FIRST team to upload gets the points
+   - "points":  add or remove points
+       { type:"points", title, text, target:"leader"|"last"|"all", pts }   (pts can be negative)
+   - "steal":   move points from one team to another
+       { type:"steal", title, text, from:"leader", to:"last", pts }
+*/
+const EVENTS = [
+  { id: "welcome", window: [0.02, 0.05], type: "message",
+    title: "🎄 Let the hunt begin!",
+    text: "Stick with your team, stay safe on the roads, and have fun!" },
+
+  { id: "coal", window: [0.40, 0.55], type: "steal",
+    title: "🪨 COAL DELIVERY",
+    text: "The leading team got coal in their stocking! 3 points go to last place.",
+    from: "leader", to: "last", pts: 3 },
+
+  { id: "miracle", window: [0.65, 0.80], type: "points",
+    title: "🎁 Christmas Miracle",
+    text: "The team in last place gets +4 points. Don't give up!",
+    target: "last", pts: 4 },
+
+  { id: "final-stretch", window: [0.85, 0.90], type: "message",
+    title: "⏳ Final stretch!",
+    text: "Not much time left. Start heading back soon!" }
+];

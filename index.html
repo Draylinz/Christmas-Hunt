@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pleasant Hill Christmas Scavenger Hunt</title>
+<meta name="description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
+<meta property="og:title" content="Pleasant Hill Christmas Scavenger Hunt">
+<meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
+<meta name="theme-color" content="#050913">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script src="config.js?v=20"></script>
+<script src="engine.js?v=20"></script>
+</head>
+<body>
+
+<!-- ============ INTRO GATE ============ -->
+<div id="gate" class="gate">
+  <canvas id="static"></canvas>
+  <div class="gate-osd tl">PLAY ▶</div>
+  <div class="gate-osd br">XMAS 2026</div>
+  <div class="gate-inner">
+    <div class="gate-signal" id="gateSignal">❄ LOFI CHRISTMAS ❄</div>
+    <button id="enterBtn" class="enter-btn">TAP TO ENTER</button>
+    <div class="gate-hint">🎧 sound on for the full experience</div>
+  </div>
+</div>
+
+<!-- ============ BACKGROUND SCENE ============ -->
+<div class="scene" aria-hidden="true">
+  <div class="sky-glow"></div>
+  <div class="stars" id="stars"></div>
+  <div class="moon"><canvas id="moonCv"></canvas></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="sleigh" id="sleigh"></div>
+  <svg class="strand" id="strand" aria-hidden="true"></svg>
+  <svg class="skyline" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <filter id="glowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3f62"/><stop offset=".5" stop-color="#16233b"/><stop offset="1" stop-color="#0b1323"/></linearGradient>
+      <radialGradient id="hR"><stop offset="0" stop-color="#ff3b4f" stop-opacity=".75"/><stop offset="1" stop-color="#ff3b4f" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hG"><stop offset="0" stop-color="#3df58f" stop-opacity=".7"/><stop offset="1" stop-color="#3df58f" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hY"><stop offset="0" stop-color="#ffc94a" stop-opacity=".75"/><stop offset="1" stop-color="#ffc94a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hB"><stop offset="0" stop-color="#5cc8ff" stop-opacity=".75"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hO"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".75"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></radialGradient>
+    </defs>
+    <!-- distant pine ridge -->
+    <path id="ridge" fill="#08101f"/>
+    <!-- snowy ground -->
+    <path d="M0 260 L0 194 Q150 176 300 188 T600 184 T900 190 T1200 182 L1200 260Z" fill="url(#snowG)"/>
+    <path d="M0 194 Q150 176 300 188 T600 184 T900 190 T1200 182" fill="none" stroke="rgba(214,230,255,.32)" stroke-width="1.5"/>
+    <!-- houses -->
+    <g fill="#060b16">
+      <rect x="160" y="150" width="120" height="42"/><polygon points="148,153 220,106 292,153"/><rect x="252" y="110" width="12" height="28"/>
+      <rect x="716" y="118" width="150" height="72"/><polygon points="700,121 791,66 882,121"/><rect x="842" y="74" width="13" height="30"/>
+      <rect x="652" y="146" width="66" height="44"/><polygon points="642,149 685,124 728,149"/>
+      <rect x="992" y="160" width="100" height="32"/><polygon points="980,162 1042,126 1104,162"/>
+      <rect x="-10" y="168" width="96" height="26"/><polygon points="-20,170 38,136 96,170"/>
+    </g>
+    <!-- snow on the roofs -->
+    <g fill="none" stroke="#d3e0f2" stroke-width="3" stroke-linecap="round" opacity=".85">
+      <polyline points="150,151 220,105 290,151"/><polyline points="702,119 791,65 880,119"/><polyline points="644,147 685,123 726,147"/>
+      <polyline points="982,160 1042,125 1102,160"/><polyline points="-18,168 38,135 94,168"/>
+    </g>
+    <!-- warm windows -->
+    <g fill="#ffcf73" filter="url(#glowF)">
+      <rect x="180" y="162" width="16" height="18" rx="1" class="win"/><rect x="244" y="162" width="16" height="18" rx="1" class="win2"/>
+      <rect x="738" y="134" width="16" height="20" rx="1" class="win"/><rect x="774" y="134" width="16" height="20" rx="1"/><rect x="826" y="134" width="16" height="20" rx="1" class="win2"/>
+      <rect x="738" y="164" width="16" height="18" rx="1"/><rect x="826" y="164" width="16" height="18" rx="1" class="win"/>
+      <rect x="1012" y="170" width="14" height="14" rx="1" class="win2"/><rect x="1058" y="170" width="14" height="14" rx="1"/><circle cx="791" cy="94" r="6"/>
+      <rect x="26" y="176" width="12" height="12" rx="1" class="win"/>
+    </g>
+    <g fill="#14070a"><rect x="784" y="166" width="16" height="24"/><rect x="214" y="170" width="13" height="22"/></g>
+    <!-- wreaths -->
+    <g fill="none" stroke="#1f9e57" stroke-width="3"><circle cx="792" cy="160" r="5"/><circle cx="220" cy="164" r="4"/></g>
+    <g fill="#ff3b4f"><circle cx="792" cy="166" r="1.6"/><circle cx="220" cy="169" r="1.4"/></g>
+    <!-- big decorated tree -->
+    <g fill="#052014">
+      <polygon points="935,96 905,140 965,140"/><polygon points="935,116 896,164 974,164"/><polygon points="935,136 888,190 982,190"/>
+    </g>
+    <rect x="930" y="188" width="10" height="8" fill="#140b06"/>
+    <polygon class="treestar" filter="url(#glowF)" fill="#ffd56a" points="935,84 938.5,92 947,92 940,97 943,105 935,100 927,105 930,97 923,92 931.5,92"/>
+    <!-- presents under the tree -->
+    <g filter="url(#glowF)" opacity=".9">
+      <rect x="900" y="186" width="14" height="10" fill="#c8243a"/><rect x="906" y="186" width="2" height="10" fill="#ffd56a"/>
+      <rect x="956" y="184" width="12" height="12" fill="#1f9e57"/><rect x="961" y="184" width="2" height="12" fill="#ffd56a"/>
+    </g>
+    <!-- small pines -->
+    <g fill="#061a12">
+      <polygon points="340,136 322,172 358,172"/><polygon points="340,152 316,192 364,192"/>
+      <polygon points="604,150 590,178 618,178"/><polygon points="604,162 584,192 624,192"/>
+      <polygon points="1150,126 1130,162 1170,162"/><polygon points="1150,142 1124,188 1176,188"/>
+    </g>
+    <!-- string bulbs on roofs and trees (filled in by script) -->
+    <g id="houseBulbs"></g>
+    <!-- picket fence with snow caps -->
+    <g fill="#060b16"><rect x="430" y="176" width="140" height="3"/><rect x="430" y="186" width="140" height="3"/><g id="pickets"></g></g>
+    <!-- light-up lawn deer -->
+    <g class="deer" fill="none" stroke="#fff0cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowF)">
+      <path d="M462 176 Q470 170 486 171 Q494 171 497 165 L501 156 L506 155 L504 160 L500 166 Q498 172 495 176 Q480 180 466 179 Z"/>
+      <path d="M501 156 L498 148 M499 151 L495 149 M502 156 L505 148 M504 151 L508 149"/>
+      <path d="M468 178 L466 194 M473 179 L474 194 M488 178 L486 194 M493 177 L495 194"/>
+      <path d="M462 176 L458 172"/>
+    </g>
+    <!-- candy canes along the walk -->
+    <g fill="none" stroke-width="3" stroke-linecap="round" filter="url(#glowF)">
+      <g stroke="#fff4f4"><path d="M300 196 V178 a5 5 0 0 1 10 0"/><path d="M380 196 V178 a5 5 0 0 1 10 0"/><path d="M620 196 V180 a5 5 0 0 1 10 0"/></g>
+      <g stroke="#ff3b4f" stroke-dasharray="3 3"><path d="M300 196 V178 a5 5 0 0 1 10 0"/><path d="M380 196 V178 a5 5 0 0 1 10 0"/><path d="M620 196 V180 a5 5 0 0 1 10 0"/></g>
+    </g>
+  </svg>
+  <div class="fog f1"></div><div class="fog f2"></div>
+</div>
+<canvas id="snow"></canvas>
+<div class="glowflash" id="glowflash"></div>
+<div class="grain"></div>
+
+<header class="top">
+  <h1 class="neon" id="title"></h1>
+  <div class="hdr-right">
+    <button class="mute" id="musicBtn" onclick="toggleMusic()" title="Music on/off">♫</button>
+    <button class="mute" id="muteBtn" onclick="toggleMute()" title="Sound on/off">🔊</button>
+    <div class="clock" id="clock">--:--</div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ LANDING (before & during the hunt, until you're in) ============ -->
+  <section id="v-landing" class="hidden">
+    <div class="hero">
+      <div class="kicker" id="kicker"></div>
+      <h2 class="hero-title" id="heroTitle"></h2>
+      <p class="tagline" id="tagline"></p>
+      <div class="countdown" id="countdown">
+        <div><b id="cdD">0</b><span>days</span></div>
+        <div><b id="cdH">00</b><span>hrs</span></div>
+        <div><b id="cdM">00</b><span>min</span></div>
+        <div><b id="cdS">00</b><span>sec</span></div>
+      </div>
+      <div class="tba hidden" id="tba"></div>
+      <div class="when" id="whenLabel"></div>
+    </div>
+
+    <div class="landing-grid">
+      <!-- join -->
+      <div class="card" id="joinCard">
+        <h3 class="neon center" style="font-size:22px;margin:0 0 4px">Join the hunt</h3>
+        <p class="small center" id="joinSub" style="margin:0 0 6px">Sign up your team now. Pick a name, start a team or join your friends.</p>
+        <input id="playerName" maxlength="24" placeholder="Your name" autocomplete="given-name">
+        <div class="tabs">
+          <button class="tab active" id="tCreate" onclick="joinMode('create')">🎄 New team</button>
+          <button class="tab" id="tJoin" onclick="joinMode('join')">🎁 Join a team</button>
+        </div>
+        <div id="mCreate"><input id="newTeamName" maxlength="40" placeholder="Team name, e.g. The Sleigh Riders" autocomplete="off"></div>
+        <div id="mJoin" class="hidden"><select id="teamSelect"></select></div>
+        <button onclick="doJoin()">I'm in</button>
+        <div class="err" id="joinErr"></div>
+      </div>
+
+      <!-- already signed up -->
+      <div class="card hidden" id="inCard">
+        <div class="in-badge">✔ YOU'RE IN</div>
+        <p class="in-who"><b id="inName"></b><br><span class="small">playing for</span></p>
+        <div class="in-team neon" id="inTeam"></div>
+        <p class="small center" id="inNote">See you on hunt night. Keep this page handy. It turns into your game board when the hunt starts.</p>
+        <button class="purple" onclick="shareInvite()">📨 Invite your crew</button>
+        <button class="ghost" onclick="toggleChat(true)">💬 Open the group chat</button>
+        <p class="small center" style="margin-top:12px"><a class="link" onclick="leave()">Switch team</a></p>
+      </div>
+
+      <!-- who's coming -->
+      <div class="card blue" id="whoCard">
+        <h3 class="neon" style="font-size:20px;margin:0 0 6px">Who's coming</h3>
+        <div class="who-stats"><span><b id="statPlayers">0</b> players</span><span><b id="statTeams">0</b> teams</span></div>
+        <div id="whoList"><p class="small">No one yet… be the first.</p></div>
+      </div>
+    </div>
+
+    <div class="card how">
+      <h3 class="neon center" style="font-size:22px;margin:0 0 14px">How it works</h3>
+      <div class="how-grid" id="howGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ GAME (during the hunt) ============ -->
+  <section id="v-game" class="layout hidden">
+    <div>
+      <div class="card" id="playCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 class="neon" id="teamLabel" style="margin:0;font-size:24px"></h2>
+          <div><span id="myPoints" class="score-big">0</span> <span class="small">PTS</span></div>
+        </div>
+        <div class="found-line"><span id="foundTxt">Found <b id="foundN">0</b> of <span id="totalN">0</span></span><a class="link rank-link" id="rankLine" onclick="openPanel('board')"></a></div>
+        <div class="progress" id="foundBar"><div class="fill" id="foundFill"></div></div>
+        <div class="loc-chip hidden" id="locChip"></div>
+        <div id="catView"><div class="cat-grid" id="catGrid"></div></div>
+        <div id="itemView" class="hidden">
+          <div class="iv-head"><button class="ghost back" onclick="closeCat()">⬅ Back</button><h3 class="neon" id="catTitle"></h3></div>
+          <div class="small" id="catNote" style="margin:6px 2px 4px"></div>
+          <div class="tiles" id="items"></div>
+        </div>
+        <p class="small center" style="margin-top:18px">Playing as <b id="pName"></b> · <a class="link" onclick="leave()">Switch team</a></p>
+      </div>
+    </div>
+    <aside id="sideSlot"></aside>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="v-results" class="hidden">
+    <div id="finale"><div class="card fin-card center"><p class="small">Tallying the results…</p></div></div>
+    <div id="afterReveal" class="hidden">
+      <div class="card center gal-head">
+        <h2 class="neon" style="font-size:30px;margin:0 0 6px;">The Gallery</h2>
+        <p class="small" style="margin:0 0 10px">Every photo and video from tonight. Tap one to go fullscreen.</p>
+        <div class="filters">
+          <select id="fTeam" onchange="renderGallery()"></select>
+          <select id="fItem" onchange="renderGallery()"></select>
+        </div>
+        <p class="small" id="gCount"></p>
+      </div>
+      <div class="gallery" id="galleryGrid"></div>
+      <footer class="thanks">
+        <div class="thanks-ico">🎄</div>
+        <h2 class="neon">Thanks for hunting</h2>
+        <div class="script">Merry Christmas, Pleasant Hill</div>
+        <p>See you next year…</p>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<!-- CHAT -->
+<button class="chatbtn hidden" id="chatBtn" onclick="toggleChat()">💬<span class="badge hidden" id="badge">0</span></button>
+<div class="chatpanel hidden" id="chatPanel">
+  <div class="chathead">
+    <div class="ptabs"><button id="ptChat" class="active" onclick="setPanel('chat')">💬 Chat<span class="pdot hidden" id="chatDot"></span></button><button id="ptBoard" onclick="setPanel('board')">🏆 Leaderboard</button></div>
+    <button class="x" onclick="toggleChat(false)">✕</button>
+  </div>
+  <div class="pane" id="paneChat">
+    <div class="chatlog" id="chatLog"></div>
+    <form class="chatform" onsubmit="event.preventDefault();postChat()">
+      <input id="chatInput" maxlength="500" placeholder="Message everyone…" autocomplete="off">
+      <button>Send</button>
+    </form>
+  </div>
+  <div class="pane hidden" id="paneBoard"><div class="boardwrap" id="board"><div class="small">No teams yet…</div></div></div>
+</div>
+
+<!-- fullscreen gallery viewer -->
+<div class="lbx hidden" id="lb" onclick="if(event.target===this||event.target.id==='lbStage'||event.target.classList.contains('lb-item'))closeLB()">
+  <div class="lb-top"><span id="lbCount"></span><button class="lb-x" onclick="closeLB()" aria-label="Close">✕</button></div>
+  <div class="lb-stage" id="lbStage"></div>
+  <button class="lb-arrow prev" onclick="stepLB(-1)" aria-label="Previous">‹</button>
+  <button class="lb-arrow next" onclick="stepLB(1)" aria-label="Next">›</button>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<div id="popup"></div>
+<div id="tagBox"></div>
+<div id="finFx"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- state ---------- */
+let me = { name: store.get("name"), teamId: store.get("teamId"), team: store.get("team") };
+let state = null, myTeam = null, teams = [], events = {}, myThumbs = {}, gallery = [];
+let openKey = null, tick = null, endedOnce = false, lastLeft = null, prevPhase = null;
+let unsubTeam, unsubThumbs, entered = false;
+let musicOn = store.get("music") ? store.get("music") === "on" : HUNT.music !== false;
+
+document.title = HUNT.title; $("title").textContent = HUNT.shortTitle || HUNT.title;
+$("tagline").textContent = HUNT.tagline || ""; $("whenLabel").textContent = HUNT.whenLabel || "";
+// hero title: a script neon sign on top, then block letters that each power on like their own neon tube
+(function heroTitle() {
+  const [top, main] = HUNT.heroLines && HUNT.heroLines.length === 2 ? HUNT.heroLines : ["", HUNT.title];
+  $("heroTitle").innerHTML = (top ? `<span class="script">${esc(top)}</span>` : "") + `<span class="main">${main.split(" ").map(w => `<span class="word">${[...w].map(c =>
+    `<span class="ltr" style="--d:${(.4 + Math.random() * 1.2).toFixed(2)}s">${esc(c)}</span>`).join("")}</span>`).join(" ")}</span>`;
+})();
+startSnow("snow");
+// paint the moon once, sized for the screen (deferred so it never delays the page)
+setTimeout(() => { const el = $("moonCv"); drawMoon(el, Math.min(400, Math.round(el.parentNode.offsetWidth * Math.min(2, devicePixelRatio || 1)))); el.parentNode.classList.add("lit"); }, 50);
+function toggleMute() { SOUND.setMuted(!SOUND.muted); updAudioBtns(); if (!SOUND.muted) SOUND.tap(); }
+function toggleMusic() {
+  musicOn = !musicOn; store.set("music", musicOn ? "on" : "off"); updAudioBtns();
+  if (musicOn) resumeMusic(); else { SOUND.music.stop(.8); SOUND.finale.stop(.8); }
+}
+// the lofi loop plays before/after the hunt; the synth track takes over for the finale's suspense + reveal
+function resumeMusic() {
+  if (!entered || !musicOn) return;
+  if (phase(state) === "ended" && ["suspense", "reveal"].includes(FINS.seg?.kind)) { SOUND.music.stop(.5); SOUND.finale.start(); if (FINS.seg.kind === "reveal") SOUND.finale.drop(); }
+  else if (phase(state) !== "running") SOUND.music.start();
+}
+function updAudioBtns() {
+  $("muteBtn").textContent = SOUND.muted ? "🔇" : "🔊";
+  $("musicBtn").classList.toggle("off", !musicOn); $("musicBtn").title = musicOn ? "Music on" : "Music off";
+}
+updAudioBtns();
+function deny(msg) { SOUND.error(); toast(msg); }
+
+const VIEWS = ["landing", "game", "results"];
+function show(v) { VIEWS.forEach(x => $("v-" + x).classList.toggle("hidden", x !== v)); document.body.classList.toggle("on-landing", v === "landing"); placePanel(); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2800); }
+
+/* ---------- intro gate ---------- */
+(function intro() {
+  const cv = $("static"), g = cv.getContext("2d"); cv.width = 160; cv.height = 100;
+  const img = g.createImageData(160, 100); let run = true;
+  (function frame() {
+    if (!run) return;
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255 | 0; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0); requestAnimationFrame(frame);
+  })();
+  $("enterBtn").onclick = () => {
+    SOUND.init(); SOUND.staticBurst(); $("gate").classList.add("glitch");
+    setTimeout(() => {
+      $("gate").classList.add("gone"); document.body.classList.add("entered"); entered = true;
+      warmFlash(); SOUND.shimmer(); resumeMusic();
+      setTimeout(() => { run = false; $("gate").remove(); }, 1400);
+      setTimeout(() => shootingStar(false), 2200);
+      scheduleStars();
+    }, 800);
+  };
+})();
+
+/* ---------- shooting stars + warm glow ---------- */
+function shootingStar(withSound = true) {
+  const el = document.createElement("i"), ang = 16 + Math.random() * 24, dist = 260 + Math.random() * 260, r = ang * Math.PI / 180;
+  el.className = "shoot";
+  el.style.cssText = `left:${(innerWidth * (.08 + Math.random() * .55)) | 0}px;top:${(innerHeight * (.04 + Math.random() * .22)) | 0}px;--ang:${ang}deg;--dx:${(Math.cos(r) * dist) | 0}px;--dy:${(Math.sin(r) * dist) | 0}px`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
+  if (withSound) SOUND.shimmer();
+}
+function warmFlash() { const el = $("glowflash"); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+function scheduleStars() {
+  setTimeout(() => { if (!document.hidden && phase(state) !== "running") shootingStar(); scheduleStars(); }, 16000 + Math.random() * 26000);
+}
+
+/* ---------- scenery: stars, string lights, roof bulbs, fence, pine ridge, sleigh ---------- */
+const BULB = [["#ff3b4f", "hR"], ["#3df58f", "hG"], ["#ffc94a", "hY"], ["#5cc8ff", "hB"], ["#ff8a3d", "hO"]];
+(function scenery() {
+  // twinkling stars
+  $("stars").innerHTML = Array.from({ length: 46 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;--tw:${(2 + Math.random() * 4).toFixed(1)}s;--dl:${(-Math.random() * 5).toFixed(1)}s;opacity:${(.3 + Math.random() * .6).toFixed(2)};transform:scale(${(.5 + Math.random() * .8).toFixed(2)})"></i>`).join("");
+
+  // distant pine ridge
+  let d = "M0 200", x = -10;
+  while (x < 1210) { const w = 14 + Math.random() * 16, h = 14 + Math.random() * 26, base = 186 + Math.sin(x / 140) * 5; d += ` L${x.toFixed(0)} ${base.toFixed(0)} L${(x + w / 2).toFixed(0)} ${(base - h).toFixed(0)} L${(x + w).toFixed(0)} ${base.toFixed(0)}`; x += w * .75; }
+  $("ridge").setAttribute("d", d + " L1200 200 Z");
+
+  // bulbs along the roofs and on the big tree
+  const lines = [[148, 153, 220, 106, 292, 153], [700, 121, 791, 66, 882, 121], [642, 149, 685, 124, 728, 149], [980, 162, 1042, 126, 1104, 162], [-20, 170, 38, 136, 96, 170],
+    [918, 112, 952, 120], [910, 132, 962, 140], [902, 152, 970, 160], [896, 172, 976, 180]];
+  let out = "", k = 0;
+  lines.forEach((pts, li) => {
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const [x1, y1, x2, y2] = pts.slice(i, i + 4), len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.round(len / 11));
+      for (let j = 0; j < n; j++) {
+        const t = (j + .5) / n, bx = x1 + (x2 - x1) * t, by = y1 + (y2 - y1) * t + (li < 5 ? 2.5 : 0), [col, halo] = BULB[k++ % BULB.length];
+        out += `<g class="hb" style="--on:${(bx / 1200 * 1.4).toFixed(2)}s;--tw:${(2.4 + Math.random() * 4).toFixed(1)}s"><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="7" fill="url(#${halo})"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.1" fill="${col}"/></g>`;
+      }
+    }
+  });
+  $("houseBulbs").innerHTML = out;
+
+  // picket fence with a little snow on each post
+  $("pickets").innerHTML = Array.from({ length: 14 }, (_, i) => `<polygon points="${432 + i * 10},196 ${432 + i * 10},172 ${435 + i * 10},166 ${438 + i * 10},172 ${438 + i * 10},196"/><ellipse cx="${435 + i * 10}" cy="166.5" rx="3.4" ry="1.6" fill="#d3e0f2" opacity=".85"/>`).join("");
+
+  // Santa's sleigh and reindeer (silhouette with a trail of gold dust)
+  const deer = (x, y) => `<g transform="translate(${x} ${y})">
+    <ellipse cx="14" cy="14" rx="9" ry="4.2"/><polygon points="20,12 25,6 28,7 23,14.5"/><ellipse cx="28" cy="6.6" rx="3.6" ry="2"/>
+    <path d="M26 5 L24 .5 M25 2.6 L22.4 1.4 M27.4 4.8 L29 .4 M28.3 2.4 L31 1.4" fill="none" stroke-width="1"/>
+    <path d="M21 16 L26 19 L28.5 18.4 M19 17 L23.5 21.5 M8 16 L3 18.5 L1 17.6 M10 17 L5.5 21.5" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M5.5 12 L2 10.4 L4.5 13.4"/></g>`;
+  $("sleigh").innerHTML = `<svg viewBox="-50 -4 290 72"><g fill="#ffd56a" class="dust">${Array.from({ length: 14 }, (_, i) =>
+      `<circle cx="${(-46 + i * 4 + Math.random() * 6).toFixed(1)}" cy="${(44 + Math.sin(i) * 4 + Math.random() * 6).toFixed(1)}" r="${(.6 + Math.random() * 1.2).toFixed(1)}" opacity="${(.25 + i / 20).toFixed(2)}" style="animation-delay:${(-Math.random()).toFixed(2)}s"/>`).join("")}</g>
+    <g fill="#02050c" stroke="#02050c" stroke-linejoin="round">
+      <path d="M54 30 Q120 30 218 16" fill="none" stroke-width=".8"/>
+      <path d="M22 30 Q19 15 30 13 Q39 14 37 30 Z"/><circle cx="45" cy="20" r="5"/><polygon points="40,17 50,17 53,8.5 47,10.5"/><circle cx="54" cy="8.6" r="1.7"/>
+      <path d="M36 31 Q38 22 45 24 Q52 22 54 31 Z"/>
+      <path d="M12 30 Q6 22 10 16 Q14 12 17 17 Q18 23 22 30 L72 30 Q80 30 82 38 L84 46 L24 46 Q12 46 12 30 Z"/>
+      <path d="M12 54 L86 54 Q95 54 97 46" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M30 46 L30 54 M68 46 L68 54" stroke-width="2"/>
+      ${deer(104, 22)}${deer(134, 17)}${deer(164, 12)}${deer(194, 7)}
+    </g></svg>`;
+})();
+
+// string of big bulbs across the top, re-drawn to fit the screen width
+function drawStrand() {
+  const W = innerWidth, sw = W / Math.max(2, Math.round(W / 230)), sag = 24, svg = $("strand");
+  let wire = "", bulbs = "", k = 0;
+  for (let x0 = 0; x0 < W - 1; x0 += sw) {
+    const x1 = x0 + sw, cx = (x0 + x1) / 2;
+    wire += `M${x0.toFixed(1)} 4 Q${cx.toFixed(1)} ${4 + sag * 2} ${x1.toFixed(1)} 4 `;
+    const n = Math.max(4, Math.round(sw / 34));
+    for (let j = 0; j < n; j++) {
+      const t = (j + .5) / n, bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1, by = 4 + 2 * (1 - t) * t * sag * 2;
+      const [col, halo] = BULB[k++ % BULB.length], tilt = ((t - .5) * -26).toFixed(1);
+      bulbs += `<g class="bulb" style="--on:${(bx / W * 1.6).toFixed(2)}s;--tw:${(2.5 + Math.random() * 4).toFixed(1)}s" transform="translate(${bx.toFixed(1)} ${by.toFixed(1)}) rotate(${tilt})">
+        <circle cy="13" r="17" fill="url(#s${halo})"/><rect x="-2.6" y="0" width="5.2" height="5" rx="1" fill="#0e2a18"/>
+        <path d="M0 4.5 C-5.5 7 -6 15 0 20 C6 15 5.5 7 0 4.5 Z" fill="${col}"/><ellipse cx="-1.6" cy="10" rx="1.2" ry="2.6" fill="#fff" opacity=".55"/></g>`;
+    }
+  }
+  svg.innerHTML = `<defs>${BULB.map(([c, h]) => `<radialGradient id="s${h}"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}</defs>
+    <path class="wire" d="${wire}"/>${bulbs}`;
+}
+drawStrand();
+let strandW = innerWidth;
+addEventListener("resize", () => { if (Math.abs(innerWidth - strandW) > 40) { strandW = innerWidth; drawStrand(); } });
+
+/* ---------- how it works ---------- */
+(function how() {
+  const tiles = [
+    ...CATEGORIES.map(c => [c.icon, c.title, c.how || `${c.items.length} to find. ${c.pts} pt${c.pts === 1 ? "" : "s"} each.`]),
+    ...(CATEGORIES.length ? [] : [["📋", "The challenge list", "Coming soon. When the hunt starts, this page turns into your game board: pick a challenge, snap a photo or video, and the points land instantly."]]),
+    ["⚡", "Expect the unexpected", "The host can drop surprise pop-ups and flash bonuses on every phone at any moment."],
+    ["❄️", "Snowball Fight", `Share your location and, ${HUNT.proximityStartMinutes || 0} minutes in, your phone pings with the name of any rival player within ${fmtRange(HUNT.proximityFeet)}. A SNOWBALL THEM button lights up on both teams' phones: first to tap steals ${GT.steal} points. Passengers tap only!`],
+    ["💬", "Group chat", "The group chat is open now. Friendly trash talk is encouraged."],
+    ["🏆", "Glory & gallery", "Watch every team's score move live on the leaderboard. Most points wins, and every photo and video gets revealed at the end."]
+  ];
+  $("howGrid").innerHTML = tiles.map(([i, t, d]) => `<div class="how-tile"><div class="how-ico">${i}</div><b>${t}</b><p>${d}</p></div>`).join("");
+})();
+
+/* ---------- countdown ---------- */
+const startAt = HUNT.eventStart ? new Date(HUNT.eventStart).getTime() : null;   // no date yet = no countdown
+$("tba").textContent = `★ ${HUNT.whenLabel || "Date coming soon"} ★`;
+function updCountdown() {
+  const ph = phase(state), live = ph === "running";
+  $("countdown").classList.toggle("hidden", !live && !startAt);
+  $("tba").classList.toggle("hidden", live || !!startAt);
+  $("whenLabel").classList.toggle("hidden", !live && !startAt);
+  if (live) {
+    $("kicker").textContent = "★ The hunt is LIVE ★";
+    $("countdown").classList.add("live");
+    const l = secondsLeft(state); $("cdD").textContent = "LIVE"; $("cdH").textContent = String(Math.floor(l / 3600)).padStart(2, "0");
+    $("cdM").textContent = String(Math.floor(l % 3600 / 60)).padStart(2, "0"); $("cdS").textContent = String(l % 60).padStart(2, "0");
+    $("whenLabel").textContent = "time left · join now and start hunting"; $("joinSub").textContent = "The hunt has started. Jump in now!";
+    return;
+  }
+  $("countdown").classList.remove("live");
+  $("kicker").textContent = HUNT.kicker || "";
+  $("whenLabel").textContent = HUNT.whenLabel || ""; $("joinSub").textContent = "Sign up your team now. Pick a name, start a team or join your friends.";
+  if (!startAt) return;
+  let d = Math.max(0, Math.floor((startAt - Date.now()) / 1000));
+  if (!d) { $("kicker").textContent = "Any minute now…"; }
+  $("cdD").textContent = Math.floor(d / 86400); d %= 86400;
+  $("cdH").textContent = String(Math.floor(d / 3600)).padStart(2, "0"); d %= 3600;
+  $("cdM").textContent = String(Math.floor(d / 60)).padStart(2, "0");
+  $("cdS").textContent = String(d % 60).padStart(2, "0");
+}
+setInterval(updCountdown, 1000);
+
+/* ---------- joining ---------- */
+let mode = "create";
+function joinMode(m) {
+  SOUND.tap(); mode = m; $("tCreate").classList.toggle("active", m === "create"); $("tJoin").classList.toggle("active", m === "join");
+  $("mCreate").classList.toggle("hidden", m !== "create"); $("mJoin").classList.toggle("hidden", m !== "join");
+  if (m === "join") loadTeams();
+}
+async function loadTeams() {
+  const sel = $("teamSelect"); sel.innerHTML = "<option value=''>Loading…</option>";
+  try {
+    const s = await db.collection(COL.teams).orderBy("name").get();
+    sel.innerHTML = s.empty ? "<option value=''>No teams yet. Make one!</option>" : s.docs.map(d => `<option value="${d.id}">${esc(d.data().name)}</option>`).join("");
+  } catch (e) { $("joinErr").textContent = "Can't reach the game: " + e.message; }
+}
+async function doJoin() {
+  const name = $("playerName").value.trim(); $("joinErr").textContent = "";
+  if (!name) { SOUND.error(); return $("joinErr").textContent = "Enter your name first."; }
+  try {
+    let id, tname;
+    if (mode === "create") {
+      tname = $("newTeamName").value.trim(); id = slug(tname);
+      if (!id) { SOUND.error(); return $("joinErr").textContent = "Give your team a name."; }
+      const ref = db.collection(COL.teams).doc(id), snap = await ref.get();
+      if (snap.exists) {
+        if (!confirm(`"${snap.data().name}" already exists. Join it?`)) return;
+        tname = snap.data().name; await ref.update({ members: FV.arrayUnion(name) });
+      } else await ref.set({ name: tname, points: 0, done: [], members: [name], createdAt: FV.serverTimestamp() });
+    } else {
+      const sel = $("teamSelect"); id = sel.value; if (!id) return; tname = sel.options[sel.selectedIndex].textContent;
+      await db.collection(COL.teams).doc(id).update({ members: FV.arrayUnion(name) });
+    }
+    me = { name, teamId: id, team: tname };
+    store.set("name", name); store.set("teamId", id); store.set("team", tname);
+    SOUND.join(); warmFlash();
+    sendChat("🎄", "", `${name} joined ${tname}`, "feed");
+    enter();
+  } catch (e) { $("joinErr").textContent = "Couldn't join: " + e.message; }
+}
+async function leave() {
+  if (!confirm("Switch teams? Your current team keeps its points.")) return;
+  try { await db.collection(COL.teams).doc(me.teamId).update({ members: FV.arrayRemove(me.name) }); } catch {}
+  stopSharing(true);
+  unsubTeam?.(); unsubThumbs?.(); me.teamId = me.team = ""; myTeam = null; myThumbs = {};
+  store.set("teamId"); store.set("team"); $("playerName").value = me.name; render();
+}
+function shareInvite() {
+  SOUND.tap();
+  const data = { title: HUNT.title, text: `Join my team "${me.team}" for the ${HUNT.title}${startAt ? `, ${HUNT.whenLabel}` : ""}. 🎄`, url: location.origin + location.pathname };
+  if (navigator.share) navigator.share(data).catch(() => {});
+  else navigator.clipboard?.writeText(`${data.text} ${data.url}`).then(() => toast("🔗 Invite copied. Paste it in your group chat!"), () => toast(data.url));
+}
+
+function enter() {
+  $("pName").textContent = me.name; $("teamLabel").textContent = me.team;
+  $("inName").textContent = me.name; $("inTeam").textContent = me.team;
+  placePanel();
+  unsubTeam?.(); unsubThumbs?.();
+  unsubTeam = db.collection(COL.teams).doc(me.teamId).onSnapshot(d => {
+    if (!d.exists) { store.set("teamId"); store.set("team"); me.teamId = ""; toast("Your team was cleared by the host."); render(); return; }
+    myTeam = d.data(); me.team = myTeam.name; $("inTeam").textContent = me.team; updateMine();
+  });
+  unsubThumbs = db.collection(COL.uploads).where("teamId", "==", me.teamId).onSnapshot(s => {
+    myThumbs = {}; s.forEach(d => { const u = d.data(); (myThumbs[u.itemId] ||= []).push(u); }); renderItems();
+  }, () => {});
+  render();
+}
+const TOTAL = ITEM_TOTAL;
+const foundCount = t => (t?.done || []).filter(id => ITEMS[id]).length;
+function updateMine() {
+  $("myPoints").textContent = myTeam.points || 0;
+  const n = foundCount(myTeam);
+  $("foundN").textContent = n; $("totalN").textContent = TOTAL; $("foundFill").style.width = (TOTAL ? Math.min(n / TOTAL * 100, 100) : 0) + "%";
+  $("foundTxt").classList.toggle("hidden", !TOTAL); $("foundBar").classList.toggle("hidden", !TOTAL);
+  updRank(); renderItems();
+}
+function updRank() {
+  const i = teams.findIndex(t => t.id === me.teamId);
+  $("rankLine").textContent = i < 0 ? "🏆 Leaderboard" : `🏆 #${i + 1} of ${teams.length}`;
+}
+
+/* ---------- items ---------- */
+function bonusList() {
+  return Object.entries(events).filter(([, e]) => e.type === "bonus")
+    .map(([id, e]) => ({ id: "bonus:" + id, evId: id, name: e.task, pts: e.pts, cat: "bonus", ev: e }))
+    .sort((a, b) => b.ev.firedAtMs - a.ev.firedAtMs);
+}
+function getItem(id) { return ITEMS[id] || bonusList().find(b => b.id === id); }
+const myFound = c => c.items.filter((_, i) => (myTeam?.done || []).includes(`${c.key}-${i}`)).length;
+
+function renderCats() {
+  const bonuses = bonusList(), live = bonuses.filter(b => b.ev.expiresAtMs > Date.now() && !(b.ev.firstOnly && b.ev.claimedBy));
+  const cards = CATEGORIES.map(c => {
+    const n = myFound(c), all = n === c.items.length;
+    return `<div class="catcard ${all ? "complete" : ""}" role="button" tabindex="0" onclick="openCat('${c.key}')">
+      <div class="cc-ico">${c.icon}</div>
+      <div class="cc-body"><b>${esc(c.title)}</b><span>${esc(c.tagline || "")}</span>
+        <div class="cc-meta">${n}/${c.items.length} found · ${c.pts} pt${c.pts === 1 ? "" : "s"}${c.items.length > 1 ? " each" : ""}${all ? " · ✔ COMPLETE" : ""}</div>
+        <div class="progress"><div class="fill" style="width:${n / c.items.length * 100}%"></div></div></div>
+      <div class="cc-go">›</div></div>`;
+  });
+  if (bonuses.length) cards.unshift(`<div class="catcard bonuscard ${live.length ? "live" : ""}" role="button" tabindex="0" onclick="openCat('bonus')">
+      <div class="cc-ico">⚡</div>
+      <div class="cc-body"><b>Bonus Tasks</b><span>${live.length ? `${live.length} live right now. Hurry!` : "Limited-time tasks from live events"}</span>
+        <div class="cc-meta">${bonuses.filter(b => (myTeam?.done || []).includes(b.id)).length}/${bonuses.length} done</div></div>
+      <div class="cc-go">›</div></div>`);
+  if (!CATEGORIES.length) cards.push(`<div class="soon"><div class="soon-ico">🎄</div><b>Challenges coming soon</b>
+      <p>The list isn't posted yet. It shows up right here as soon as it's added.</p></div>`);
+  $("catGrid").innerHTML = cards.join("");
+}
+function openCat(k) { SOUND.tap(); openKey = k; renderItems(); $("playCard").scrollIntoView({ behavior: "smooth", block: "start" }); }
+function closeCat() { SOUND.tap(); openKey = null; renderItems(); }
+
+function mediaHTML(u) {
+  return (u.contentType || "").startsWith("video")
+    ? `<video src="${esc(u.url)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(u.url)}" loading="lazy" alt="">`;
+}
+function tileHTML(id, name, pts, opts = {}) {
+  const done = (myTeam?.done || []).includes(id), ups = myThumbs[id] || [], last = ups[ups.length - 1];
+  const cta = busy.has(id) ? "⏳ Uploading…" : opts.closedLabel || (done ? "✔ Found · add more" : "📸 Tap to upload");
+  const media = last ? mediaHTML(last) : `<div class="t-ico">${opts.icon || "❔"}</div>`;
+  return `<label class="tile ${done ? "done" : ""} ${last ? "has-media" : ""} ${opts.closed ? "expired" : ""} ${opts.cls || ""} ${busy.has(id) ? "busy" : ""}" data-id="${esc(id)}">
+    <input type="file" accept="image/*,video/*" ${opts.closed ? "disabled" : ""} onchange="onPick(this)">
+    <div class="t-media">${media}</div>
+    <span class="t-pts">${done ? "✔" : "+" + pts}</span>${ups.length > 1 ? `<span class="t-count">×${ups.length}</span>` : ""}
+    ${opts.timer ? `<span class="t-timer">${opts.timer}</span>` : ""}
+    <div class="t-cap"><b>${esc(name)}</b>${opts.hint ? `<small>${esc(opts.hint)}</small>` : ""}<em>${cta}</em></div>
+    <div class="bar"><i></i></div></label>`;
+}
+const busy = new Set();
+
+function renderItems() {
+  if (!myTeam) return;
+  renderCats();
+  const bonuses = bonusList();
+  if (openKey === "bonus" && !bonuses.length) openKey = null;
+  $("catView").classList.toggle("hidden", !!openKey); $("itemView").classList.toggle("hidden", !openKey);
+  if (!openKey) return;
+  if (openKey === "bonus") {
+    $("catTitle").textContent = "⚡ Bonus Tasks";
+    $("catNote").textContent = "Limited-time tasks from live events. Be quick!";
+    $("items").innerHTML = bonuses.map(b => {
+      const left = Math.max(0, Math.ceil((b.ev.expiresAtMs - Date.now()) / 1000));
+      const claimed = b.ev.firstOnly && b.ev.claimedBy;
+      const closed = !left || (claimed && !(myTeam.done || []).includes(b.id));
+      const timer = claimed ? `Claimed by ${esc(b.ev.claimedBy)}` : !left ? "Expired" : `⏱ <span data-exp="${b.ev.expiresAtMs}">${fmt(left)}</span>`;
+      return tileHTML(b.id, b.name, b.pts, { icon: "⚡", cls: "bonustile", timer, hint: b.ev.firstOnly ? "First team only!" : "", closed, closedLabel: closed ? (claimed ? "Already claimed" : "Time's up") : "" });
+    }).join("");
+    return;
+  }
+  const c = CAT[openKey];
+  $("catTitle").textContent = `${c.icon} ${c.title}`;
+  $("catNote").textContent = `${myFound(c)}/${c.items.length} found · ${c.pts} pt${c.pts === 1 ? "" : "s"}${c.items.length > 1 ? " each" : ""} · tap a square to upload a photo or video`;
+  $("items").innerHTML = c.items.map((_, i) => { const it = ITEMS[`${c.key}-${i}`]; return tileHTML(it.id, it.name, it.pts, { icon: it.icon, hint: it.hint }); }).join("");
+}
+// live countdown on bonus cards
+setInterval(() => {
+  let expiredNow = false;
+  document.querySelectorAll("[data-exp]").forEach(el => {
+    const s = Math.max(0, Math.ceil((+el.dataset.exp - Date.now()) / 1000)); el.textContent = fmt(s); if (!s) expiredNow = true;
+  });
+  if (expiredNow) renderItems();
+}, 1000);
+
+/* ---------- uploading ---------- */
+function extFor(f) {
+  const m = f.name.match(/\.([a-z0-9]{2,5})$/i); if (m) return m[1].toLowerCase();
+  return ({ "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" })[f.type] || "bin";
+}
+async function onPick(input) {
+  const file = input.files[0]; input.value = "";
+  const id = input.closest("[data-id]").dataset.id, item = getItem(id);
+  if (!file || !item || !me.teamId) return;
+  if (phase(state) !== "running") return deny("The hunt isn't running right now.");
+  if (item.cat === "bonus" && item.ev.expiresAtMs < Date.now()) return deny("⏰ That bonus has expired.");
+  if (file.size > HUNT.maxFileMB * 1048576) return deny(`File is over ${HUNT.maxFileMB} MB. Try a shorter clip.`);
+
+  const contentType = file.type || (/\.(mov|mp4|webm)$/i.test(file.name) ? "video/mp4" : "image/jpeg");
+  const path = `${UPLOAD_DIR}/${me.teamId}/${id.replace(":", "_")}_${Date.now()}.${extFor(file)}`;
+  const ref = storage.ref(path);
+  busy.add(id); renderItems();
+  try {
+    const task = ref.put(file, { contentType });
+    task.on("state_changed", s => { const b = document.querySelector(`.tile[data-id="${CSS.escape(id)}"] .bar i`); if (b) b.style.width = s.bytesTransferred / s.totalBytes * 100 + "%"; });
+    await task;
+    const url = await ref.getDownloadURL();
+
+    // Award points safely (once per team per item; first-only bonuses are claimed atomically)
+    const teamRef = db.collection(COL.teams).doc(me.teamId);
+    const evRef = item.cat === "bonus" ? db.collection(COL.events).doc(item.evId) : null;
+    let awarded = 0, firstClaim = false;
+    await db.runTransaction(async tx => {
+      awarded = 0; firstClaim = false;
+      const t = await tx.get(teamRef); const ev = evRef ? await tx.get(evRef) : null;
+      if (!t.exists) throw new Error("Team not found");
+      const d = t.data();
+      if ((d.done || []).includes(id)) return;
+      if (ev) {
+        const e = ev.data();
+        if (Date.now() > e.expiresAtMs + 120000) return;   // 2-min grace for slow uploads
+        if (e.firstOnly && e.claimedBy) return;
+        if (e.firstOnly) { tx.update(evRef, { claimedBy: me.team }); firstClaim = true; }
+      }
+      tx.update(teamRef, { points: FV.increment(item.pts), done: FV.arrayUnion(id) }); awarded = item.pts;
+    });
+
+    await db.collection(COL.uploads).add({ teamId: me.teamId, teamName: me.team, by: me.name, itemId: id, itemName: item.name,
+      category: item.cat, path, url, contentType, createdAt: FV.serverTimestamp() });
+    if (awarded) sendChat("", "", firstClaim ? `⚡ ${me.team} claimed the bonus "${item.name}" (+${awarded})!`
+      : `${item.cat === "bonus" ? "⚡" : "🎄"} ${me.team} completed: ${item.name} (+${awarded})`, "feed");
+    if (awarded) SOUND.score(awarded >= 3 || item.cat === "bonus"); else SOUND.chat();
+    toast(awarded ? `🎄 +${awarded} for ${me.team}!` : "📸 Added to the gallery (no extra points).");
+  } catch (e) { console.error(e); deny("Upload failed: " + (e.code || e.message)); }
+  finally { busy.delete(id); renderItems(); }
+}
+
+/* ---------- scoreboard + who's coming ---------- */
+let lastPts = {};
+db.collection(COL.teams).orderBy("points", "desc").onSnapshot(s => {
+  teams = s.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("board").innerHTML = boardHTML(teams, me.teamId, lastPts);
+  if (myTeam) updRank();
+  lastPts = Object.fromEntries(teams.map(t => [t.id, t.points]));
+  renderWho();
+  if (phase(state) === "ended") tickFinale();
+}, e => { $("board").innerHTML = `<div class="err">Can't reach the game (${esc(e.code)}).</div>`; });
+
+function renderWho() {
+  const list = [...teams].sort((a, b) => (b.members?.length || 0) - (a.members?.length || 0) || (a.name > b.name ? 1 : -1));
+  const players = list.reduce((n, t) => n + (t.members?.length || 0), 0);
+  $("statPlayers").textContent = players; $("statTeams").textContent = list.length;
+  $("whoList").innerHTML = list.length ? list.map(t => `<div class="who-team ${t.id === me.teamId ? "me" : ""}">
+      <div class="who-name">${esc(t.name)}<span>${t.members?.length || 0}</span></div>
+      <div class="chips">${(t.members || []).map(m => `<span class="chip">${esc(m)}</span>`).join("") || `<span class="small">waiting for members…</span>`}</div>
+    </div>`).join("") : `<p class="small">No one yet… be the first.</p>`;
+}
+
+/* ---------- live events ---------- */
+let eventsLoaded = false;
+const popQueue = [];
+db.collection(COL.events).orderBy("firedAtMs").onSnapshot(s => {
+  s.docChanges().forEach(ch => {
+    if (ch.doc.data()?.type === "tag") { if (ch.type !== "removed") onTag(ch.doc.id, ch.doc.data()); return; }
+    if (ch.type === "removed") { delete events[ch.doc.id]; return; }
+    events[ch.doc.id] = ch.doc.data();
+    if (ch.type === "added" && eventsLoaded) popQueue.push(ch.doc.data());
+  });
+  eventsLoaded = true;
+  renderItems(); nextPopup();
+});
+function nextPopup() {
+  if ($("popup").innerHTML || !popQueue.length) return;
+  const e = popQueue.shift();
+  SOUND.music.duck(4);
+  SOUND.event(e.type === "points" && /-/.test(e.result || "") ? "penalty" : e.type); flickerScreen(); if (navigator.vibrate) navigator.vibrate([300, 80, 120, 80, 400]);
+  $("popup").innerHTML = `<div class="overlay" onclick="if(event.target===this)closePopup()"><div class="eventbox">
+    <h2 class="neon">${esc(e.title)}</h2>${e.text ? `<p>${esc(e.text)}</p>` : ""}
+    ${e.task ? `<p class="task">${esc(e.task)}<br><small>${e.pts} pts · ${Math.round((e.expiresAtMs - e.firedAtMs) / 60000)} min${e.firstOnly ? " · first team only!" : ""}</small></p>` : ""}
+    ${e.result ? `<p class="result">${esc(e.result)}</p>` : ""}
+    <button onclick="closePopup(${e.type === "bonus"})">${e.type === "bonus" ? "⚡ Go!" : "Got it"}</button></div></div>`;
+}
+function closePopup(goBonus) { SOUND.tap(); $("popup").innerHTML = ""; if (goBonus && myTeam) { openKey = "bonus"; renderItems(); } nextPopup(); }
+startAutoEvents(() => state, () => new Set(Object.keys(events)));
+
+/* ---------- chat ---------- */
+let chatOpen = false, unread = 0, chatSeen = null, panelTab = "chat";
+const dockMQ = matchMedia("(min-width:861px)");
+const isDocked = () => $("chatPanel").classList.contains("docked");
+const chatVisible = () => (isDocked() || chatOpen) && panelTab === "chat";
+// on desktop during the hunt the chat/leaderboard square sits in the right column; otherwise it floats
+function placePanel() {
+  const p = $("chatPanel"), dock = dockMQ.matches && !$("v-game").classList.contains("hidden");
+  if (dock && p.parentNode !== $("sideSlot")) $("sideSlot").appendChild(p);
+  if (!dock && p.parentNode !== document.body) document.body.appendChild(p);
+  p.classList.toggle("docked", dock);
+  p.classList.toggle("hidden", !dock && !chatOpen);
+  $("chatBtn").classList.toggle("hidden", dock || !(me.name && me.teamId));
+  if (chatVisible()) { unread = 0; updBadge(); }
+}
+dockMQ.addEventListener?.("change", placePanel);
+function toggleChat(force) {
+  chatOpen = typeof force === "boolean" ? force : !chatOpen; placePanel();
+  if (chatOpen && panelTab === "chat") { $("chatLog").scrollTop = 1e9; if (dockMQ.matches) setTimeout(() => $("chatInput").focus(), 50); }
+}
+function setPanel(t) {
+  SOUND.tap(); panelTab = t;
+  $("ptChat").classList.toggle("active", t === "chat"); $("ptBoard").classList.toggle("active", t === "board");
+  $("paneChat").classList.toggle("hidden", t !== "chat"); $("paneBoard").classList.toggle("hidden", t !== "board");
+  if (t === "chat") { unread = 0; updBadge(); $("chatLog").scrollTop = 1e9; }
+}
+function openPanel(t) { setPanel(t); if (!isDocked()) toggleChat(true); }
+function updBadge() {
+  $("badge").textContent = unread; $("badge").classList.toggle("hidden", !unread);
+  $("chatDot").textContent = unread; $("chatDot").classList.toggle("hidden", !unread);
+}
+function postChat() { const i = $("chatInput"); sendChat(me.name, me.team, i.value); i.value = ""; }
+listenChat(msgs => {
+  const log = $("chatLog"), atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  log.innerHTML = msgs.map(m => chatHTML(m, me)).join("");
+  if (atBottom || chatSeen === null) log.scrollTop = 1e9;
+  const fresh = chatSeen === null ? [] : msgs.filter(m => !chatSeen.has(m.id) && !(m.name === me.name && m.team === me.team));
+  chatSeen = new Set(msgs.map(m => m.id));
+  if (fresh.length && !chatVisible()) { unread += fresh.length; updBadge(); }
+  if (fresh.some(m => m.kind === "user" || m.kind === "host")) SFX.chat();
+});
+
+/* ---------- live location (opt-in, hunt only) ---------- */
+const LOC = { watch: null, last: null, lastSent: 0, lastSentPos: null, unsub: null, others: [], near: {}, cool: {}, asked: false };
+const locKey = () => playerKey(me.teamId, me.name);
+function askLocation() {
+  if (!HUNT.location || !navigator.geolocation || !me.teamId || LOC.watch !== null || LOC.asked) return;
+  LOC.asked = true;
+  const pref = store.get("loc");
+  if (pref === "on") return startSharing();
+  if (pref === "off") return updLocChip();
+  const ft = HUNT.proximityFeet;
+  $("popup").insertAdjacentHTML("beforeend", `<div class="overlay" id="locAsk"><div class="eventbox blue-box">
+    <h2 class="neon">📍 Share your location?</h2>
+    <p>The host sees a live map of where everyone is${ft ? `, and your phone pings when a rival team is within <b>${fmtRange(ft)}</b>${HUNT.proximityStartMinutes ? ` (starting ${HUNT.proximityStartMinutes} minutes in)` : ""}` : ""}.</p>
+    <p class="small">Only while the hunt is running and this page is open. You can stop anytime.</p>
+    <button onclick="locAnswer(true)">📡 Share my location</button>
+    <button class="ghost" onclick="locAnswer(false)">No thanks</button></div></div>`);
+}
+function locAnswer(yes) {
+  SOUND.tap(); $("locAsk")?.remove();
+  store.set("loc", yes ? "on" : "off");
+  if (yes) startSharing(); else updLocChip();
+}
+function startSharing() {
+  if (LOC.watch !== null || !me.teamId || !navigator.geolocation) return;
+  store.set("loc", "on");
+  LOC.watch = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  LOC.unsub = db.collection(COL.locations).onSnapshot(s => {
+    LOC.others = s.docs.filter(d => d.id !== locKey()).map(d => ({ id: d.id, ...d.data() })); checkNear();
+  }, () => {});
+  updLocChip();
+}
+function stopSharing(remove) {
+  if (LOC.watch !== null) navigator.geolocation.clearWatch(LOC.watch);
+  const was = LOC.watch !== null; LOC.watch = null; LOC.unsub?.(); LOC.unsub = null; LOC.last = null; LOC.lastSentPos = null;
+  if (remove && was && me.teamId) db.collection(COL.locations).doc(locKey()).delete().catch(() => {});
+  if (phase(state) !== "running") LOC.asked = false;
+  updLocChip();
+}
+function toggleSharing() {
+  SOUND.tap();
+  if (LOC.watch !== null) { store.set("loc", "off"); stopSharing(true); toast("📍 Location sharing stopped."); }
+  else startSharing();
+}
+function onPos(p) {
+  const pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }, now = Date.now();
+  LOC.last = pos;
+  const moved = LOC.lastSentPos ? distMeters(LOC.lastSentPos, pos) : Infinity;
+  if (now - LOC.lastSent > 8000 || moved > 10) {
+    LOC.lastSent = now; LOC.lastSentPos = pos;
+    db.collection(COL.locations).doc(locKey()).set({ name: me.name, team: me.team, teamId: me.teamId, ...pos, updatedAt: now }).catch(() => {});
+  }
+  checkNear(); updLocChip();
+}
+function onPosErr(e) {
+  if (e.code === 1) { store.set("loc", "off"); stopSharing(false); toast("📍 Location is blocked on this phone. You can still play!"); }
+}
+// ding when players from other teams come within range (quiet for the first N minutes;
+// each rival pings once, then re-arms after you separate past 1.25x the range)
+function checkNear() {
+  const ft = HUNT.proximityFeet; if (!ft || !LOC.last || LOC.last.acc > 150) return;
+  if (elapsedSec(state) < proxDelaySec(state)) return;
+  const thr = ft * .3048, now = Date.now(), fresh = [];
+  for (const o of LOC.others) {
+    if (o.teamId === me.teamId || now - (o.updatedAt || 0) > 120000 || (o.acc || 0) > 150) continue;
+    const d = distMeters(LOC.last, o);
+    if (d <= thr) {
+      if (!LOC.near[o.id] && now - (LOC.cool[o.id] || 0) > 300000) { LOC.near[o.id] = true; LOC.cool[o.id] = now; fresh.push(o); }
+    } else if (d > thr * 1.25) LOC.near[o.id] = false;
+  }
+  if (fresh.length) alertNear(fresh);
+}
+function alertNear(list) {
+  SOUND.proximity(); if (navigator.vibrate) navigator.vibrate([90, 60, 90, 60, 260]);
+  document.body.insertAdjacentHTML("beforeend", `<div class="radar"><i></i><i></i><i></i></div>`);
+  setTimeout(() => document.querySelector(".radar")?.remove(), 2600);
+  const teams = [...new Set(list.map(o => o.team))], range = fmtRange(HUNT.proximityFeet);
+  toast(list.length === 1 ? `📡 ${list[0].name} from ${list[0].team} is within ${range}!`
+    : `📡 ${list.length} rivals within ${range}: ${teams.join(", ")}`);
+  const byTeam = new Map(); list.forEach(o => { if (!byTeam.has(o.teamId)) byTeam.set(o.teamId, o); });
+  byTeam.forEach(o => startTag(o));
+}
+
+/* ---------- Snowball Fight: rivals in range → first team to tap steals points ---------- */
+const TAG = { id: null, ev: null, mode: null, timer: null, seen: {} };
+async function startTag(o) {
+  if (!GT.steal || !me.teamId || !o.teamId || o.teamId === me.teamId || phase(state) !== "running") return;
+  const key = [me.teamId, o.teamId].sort().join("__"), win = GT.cooldownMinutes * 60000, b = Math.floor(Date.now() / win);
+  const ref = db.collection(COL.events).doc(`tag_${key}_${b}`), prev = db.collection(COL.events).doc(`tag_${key}_${b - 1}`);
+  try {
+    await db.runTransaction(async tx => {
+      const cur = await tx.get(ref), old = await tx.get(prev);
+      if (cur.exists || (old.exists && Date.now() - old.data().firedAtMs < win)) return;   // one duel per pair of teams per cooldown
+      const now = Date.now();
+      tx.set(ref, { type: "tag", title: `❄️ Snowball Fight: ${me.team} vs ${o.team}`, teams: [me.teamId, o.teamId],
+        names: { [me.teamId]: me.team, [o.teamId]: o.team }, near: { [me.teamId]: me.name, [o.teamId]: o.name || "" },
+        firedAtMs: now, expiresAtMs: now + GT.seconds * 1000, steal: GT.steal, claimedBy: null });
+    });
+  } catch (e) { console.warn("tag", e); }
+}
+function onTag(id, e) {
+  if (!me.teamId || !(e.teams || []).includes(me.teamId)) return;
+  if (e.claimedBy) { if (TAG.seen[id] !== "done" && (TAG.seen[id] || Date.now() - e.firedAtMs < 120000)) { TAG.seen[id] = "done"; showTag(id, e, e.claimedBy.split("|")[0] === me.teamId ? "won" : "lost"); } return; }
+  if (Date.now() > e.expiresAtMs || TAG.seen[id] || phase(state) !== "running") return;
+  TAG.seen[id] = "open"; showTag(id, e, "open");
+}
+function showTag(id, e, mode) {
+  clearInterval(TAG.timer); clearTimeout(TAG.close);
+  TAG.id = id; TAG.ev = e; TAG.mode = mode;
+  const rid = e.teams.find(t => t !== me.teamId), rival = esc(e.names?.[rid] || "a rival"), who = esc(e.near?.[rid] || "");
+  const amt = e.claimedBy ? +e.claimedBy.split("|")[1] || 0 : e.steal;
+  let body;
+  if (mode === "open") {
+    body = `<h2 class="neon">❄️ Snowball Fight!</h2>
+      <p>${who ? `<b>${who}</b> from ` : ""}<b>${rival}</b> is within ${fmtRange(HUNT.proximityFeet)}.</p>
+      <p>First team to tap steals <b>${e.steal} points</b>.</p>
+      <div class="tag-clock" id="tagClock">${Math.max(0, Math.ceil((e.expiresAtMs - Date.now()) / 1000))}</div>
+      <button class="tag-btn" id="tagBtn" onclick="snowballTap()">❄️ SNOWBALL THEM</button>
+      <p class="small tag-safe">🚗 Passengers tap only. Drivers: eyes on the road.</p>`;
+    SOUND.event("bonus"); if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+    TAG.timer = setInterval(() => {
+      const s = Math.max(0, Math.ceil((e.expiresAtMs - Date.now()) / 1000)); if ($("tagClock")) $("tagClock").textContent = s;
+      if (!s && TAG.mode === "open") showTag(id, e, "faded");
+    }, 250);
+  } else if (mode === "won") {
+    body = `<h2 class="neon">❄️ Direct hit on ${rival}!</h2><p class="result">+${amt} POINT${amt === 1 ? "" : "S"}</p>${amt ? "" : `<p class="small">They had nothing left to steal.</p>`}<button onclick="closeTag()">Ho ho ho</button>`;
+    SOUND.score(true);
+  } else if (mode === "lost") {
+    body = `<h2 class="neon">🥶 ${rival} got you first</h2><p class="result lost">−${amt} POINT${amt === 1 ? "" : "S"}</p><button onclick="closeTag()">Next time…</button>`;
+    SOUND.event("penalty");
+  } else {
+    body = `<h2 class="neon">The snow melts…</h2><p>Nobody threw in time. No points moved.</p><button onclick="closeTag()">OK</button>`;
+  }
+  if (mode !== "open") TAG.close = setTimeout(closeTag, 6000);
+  $("tagBox").innerHTML = `<div class="overlay tag-overlay"><div class="eventbox tagbox ${mode}">${body}</div></div>`;
+}
+function closeTag() { clearInterval(TAG.timer); clearTimeout(TAG.close); TAG.mode = null; $("tagBox").innerHTML = ""; }
+async function snowballTap() {
+  const id = TAG.id, e = TAG.ev; if (!id || !e || TAG.mode !== "open") return;
+  const btn = $("tagBtn"); if (btn) { btn.disabled = true; btn.textContent = "❄️ Throwing…"; }
+  const rid = e.teams.find(t => t !== me.teamId);
+  const evRef = db.collection(COL.events).doc(id), mine = db.collection(COL.teams).doc(me.teamId), theirs = db.collection(COL.teams).doc(rid);
+  try {
+    const got = await db.runTransaction(async tx => {
+      const ev = await tx.get(evRef), a = await tx.get(mine), t = await tx.get(theirs), d = ev.data();
+      if (!d || d.claimedBy || Date.now() > d.expiresAtMs + 3000 || !a.exists) return -1;
+      const amt = t.exists ? Math.min(d.steal || GT.steal, t.data().points || 0) : 0;
+      tx.update(evRef, { claimedBy: `${me.teamId}|${amt}` });
+      if (amt) { tx.update(theirs, { points: FV.increment(-amt) }); tx.update(mine, { points: FV.increment(amt) }); }
+      return amt;
+    });
+    if (got >= 0) sendChat("", "", `❄️ ${me.team} nailed ${e.names?.[rid] || "a rival"} with a snowball and stole ${got} point${got === 1 ? "" : "s"}!`, "feed");
+    else if (TAG.mode === "open") showTag(id, e, "faded");
+  } catch (err) { console.error(err); deny("Couldn't tag: " + (err.code || err.message)); if (btn) { btn.disabled = false; btn.textContent = "❄️ SNOWBALL THEM"; } }
+}
+function proxNote() {
+  if (!HUNT.proximityFeet) return "";
+  const left = proxDelaySec(state) - elapsedSec(state);
+  return left > 0 ? ` · rival alerts in ${left < 60 ? left + " s" : Math.ceil(left / 60) + " min"}` : ` · rival alerts on`;
+}
+setInterval(() => { if (LOC.watch !== null) { updLocChip(); checkNear(); } }, 5000);   // also catches the moment alerts switch on while parked
+function updLocChip() {
+  const el = $("locChip"); if (!el) return;
+  if (!HUNT.location || !navigator.geolocation || phase(state) !== "running") return el.classList.add("hidden");
+  el.classList.remove("hidden");
+  el.innerHTML = LOC.watch !== null
+    ? `<span class="dot on"></span> Sharing location${LOC.last ? ` · ±${LOC.last.acc} m` : " · finding you…"}${proxNote()} <a class="link" onclick="toggleSharing()">Stop</a>`
+    : `<span class="dot"></span> Location off <a class="link" onclick="toggleSharing()">Share</a>`;
+}
+
+/* ---------- hunt state ---------- */
+stateRef.onSnapshot(d => { state = d.exists ? d.data({ serverTimestamps: "estimate" }) : { status: "waiting" }; render(); },
+  e => { $("clock").textContent = "--:--"; });
+
+// pause the soundtrack when the tab is in the background
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { SOUND.music.stop(.3); SOUND.finale.stop(.3); }
+  else resumeMusic();
+});
+
+function render() {
+  clearInterval(tick);
+  const ph = phase(state);
+  // soundtrack follows the game: off while hunting, back on before/after
+  if (prevPhase && prevPhase !== ph && entered) {
+    if (ph === "running") SOUND.music.stop(2);
+    else if (musicOn) setTimeout(resumeMusic, ph === "ended" ? 7000 : 0);
+  }
+  prevPhase = ph;
+  $("clock").classList.toggle("hidden", ph === "waiting");
+  $("clock").classList.remove("low");
+
+  if (ph === "ended") {
+    stopSharing(true);
+    $("clock").textContent = "00:00";
+    if (!endedOnce) { endedOnce = true; popQueue.length = 0; $("popup").innerHTML = ""; closeTag(); if (state && entered) { SFX.end(); flickerScreen(); } }
+    show("results"); startFinale(); return;
+  }
+  endedOnce = false; stopFinale();
+  if (me.teamId && ph === "running") { show("game"); askLocation(); }
+  else {
+    stopSharing(true);
+    show("landing");
+    $("joinCard").classList.toggle("hidden", !!me.teamId); $("inCard").classList.toggle("hidden", !me.teamId);
+    if (!me.teamId && me.name) $("playerName").value = me.name;
+  }
+  updCountdown();
+  const step = () => {
+    const left = secondsLeft(state);
+    if (ph === "running" && left !== lastLeft) {
+      if (left <= 10 && left > 0) SOUND.tick(left <= 3);
+      if (left === 300 && lastLeft === 301) { SOUND.warning(); toast("⚠️ 5 minutes left!"); }
+      lastLeft = left;
+    }
+    $("clock").textContent = fmt(left);
+    $("clock").classList.toggle("low", ph === "running" && left <= 300);
+    if (ph === "running" && left <= 0) render();
+  };
+  step(); if (ph === "running") tick = setInterval(step, 1000);
+}
+
+/* ---------- end-of-game finale: intro → 3 polls → suspense → reveal → gallery ---------- */
+const FINS = { run: null, unsub: [], uploads: [], votes: [], awards: {}, ready: false, timer: null, key: "", seg: null, myVotes: {}, tried: {}, podSig: "", rolled: false, susLine: -1 };
+function startFinale() {
+  const run = runOf(state);
+  if (FINS.run !== run) {
+    FINS.unsub.forEach(u => u()); FINS.unsub = []; FINS.run = run; FINS.ready = false; FINS.key = ""; FINS.myVotes = {}; FINS.tried = {}; FINS.votes = []; FINS.awards = {};
+    FINS.unsub.push(db.collection(COL.uploads).onSnapshot(s => {
+      FINS.uploads = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).sort((a, b) => (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
+      FINS.ready = true; buildFilters(); renderGallery(); tickFinale();
+    }, () => {}));
+    FINS.unsub.push(db.collection(COL.votes).where("run", "==", run).onSnapshot(s => { FINS.votes = s.docs.map(d => d.data()); tickFinale(); }, () => {}));
+    FINS.unsub.push(db.collection(COL.awards).where("run", "==", run).onSnapshot(s => { FINS.awards = Object.fromEntries(s.docs.map(d => [d.data().poll, d.data()])); tickFinale(); }, () => {}));
+  }
+  clearInterval(FINS.timer); FINS.timer = setInterval(tickFinale, 250); tickFinale();
+}
+function stopFinale() {
+  clearInterval(FINS.timer); FINS.unsub.forEach(u => u()); FINS.unsub = []; FINS.run = null; FINS.key = ""; FINS.seg = null; $("finFx").innerHTML = "";
+  SOUND.finale.stop(1); document.body.classList.remove("fin-dark");
+}
+const candMedia = (c, cls = "") => (c.contentType || "").startsWith("video")
+  ? `<video class="${cls}" src="${esc(c.url)}#t=0.1" muted playsinline preload="metadata"></video><span class="g-play">▶</span>`
+  : `<img class="${cls}" src="${esc(c.url)}" loading="lazy" alt="">`;
+const teamName = id => teams.find(t => t.id === id)?.name;
+const myVoteFor = key => FINS.myVotes[key] || FINS.votes.find(v => v.poll === key && v.voterTeam === me.teamId && v.voter === me.name)?.uploadId;
+
+function tickFinale() {
+  if (phase(state) !== "ended" || !FINS.ready) return;
+  const segs = finaleTimeline(state, FINS.uploads); if (!segs.length) return;
+  const g = finaleAt(segs), key = `${g.kind}:${g.poll?.key || ""}:${g.cands?.length || 0}`;
+  FINS.seg = g;
+  if (key !== FINS.key) { const live = !!FINS.key && Date.now() - g.start < 4000; FINS.key = key; enterStage(g, live); }
+  updateStage(g);
+}
+function enterStage(g, live) {
+  const P = FIN.polls.length, el = $("finale");
+  document.body.classList.toggle("fin-dark", g.kind === "suspense");
+  if (g.kind !== "suspense") $("finFx").innerHTML = "";
+  $("afterReveal").classList.toggle("hidden", g.kind !== "reveal");
+  if (g.kind === "intro") {
+    el.innerHTML = `<div class="card fin-card center fin-intro">
+      <div class="fin-kicker">⏰ Time's up</div>
+      <h2 class="neon fin-big">The hunt is over…</h2>
+      <p class="fin-sub">…but the night isn't. There are still points up for grabs.</p>
+      <div class="fin-steps">${FIN.polls.map((p, i) => `<div class="fin-step" style="--d:${.3 + i * .25}s"><span>${p.icon}</span><b>${esc(p.title)}</b><i>+${FIN.pts}</i></div>`).join("")}</div>
+      <p class="small">Vote for your favorite in each poll. You can't vote for your own team.</p>
+      <div class="fin-count">First poll opens in <b id="finCount"></b></div></div>`;
+  } else if (g.kind === "poll") {
+    const p = g.poll;
+    el.innerHTML = `<div class="card fin-card fin-poll">
+      <div class="center"><div class="fin-kicker">Poll ${g.idx + 1} of ${P} · winner gets +${FIN.pts}</div>
+      <h2 class="neon fin-big">${p.icon} ${esc(p.title)}</h2><p class="fin-sub">${esc(p.blurb || "")}</p></div>
+      <div class="fin-timer"><b id="finCount"></b><div class="fin-bar"><i id="finBar"></i></div></div>
+      <p class="small center" id="finNote"></p>
+      <div class="fin-cands">${g.cands.map((c, i) => `<div class="cand ${c.teamId === me.teamId ? "mine" : ""}" data-up="${esc(c.id)}">
+        <div class="cand-media" onclick="openLB(${i},'p')">${candMedia(c)}</div>
+        <div class="cand-info"><b>${esc(c.teamName)}</b><span>${p.video ? esc(c.itemName) + " · " : ""}${esc(c.by || "")}</span></div>
+        <div class="cand-votes"><div class="vbar"><i></i></div><span class="vn">0</span></div>
+        <button class="cand-btn" onclick="castVote('${esc(c.id)}')">🗳 Vote</button></div>`).join("")}</div></div>`;
+    if (live) SOUND.event("bonus");
+  } else if (g.kind === "result") {
+    el.innerHTML = `<div class="card fin-card center fin-result"><div class="fin-kicker">${g.poll.icon} ${esc(g.poll.title)}</div><div id="finResult"></div></div>`;
+    if (!FINS.tried[g.poll.key]) { FINS.tried[g.poll.key] = 1; setTimeout(() => { if (!FINS.awards[g.poll.key]) awardPoll(state, g, FINS.votes).catch(e => console.warn("award", e)); }, 1500 + Math.random() * 1500); }
+  } else if (g.kind === "empty") {
+    el.innerHTML = `<div class="card fin-card center fin-result"><div class="fin-kicker">${g.poll.icon} ${esc(g.poll.title)}</div>
+      <h2 class="neon fin-big">No entries ❄️</h2><p class="fin-sub">Nobody submitted one tonight. On to the next…</p></div>`;
+  } else if (g.kind === "suspense") {
+    FINS.rolled = false; FINS.susLine = -1;
+    el.innerHTML = `<div class="card fin-card center"><p class="small">The final reveal is coming…</p></div>`;
+    $("finFx").innerHTML = `<div class="fin-suspense"><div class="fin-sus-glow"></div><div class="fin-sus-text" id="susText"></div><div class="fin-sus-bar"><i id="susBar"></i></div></div>`;
+    if (musicOn && entered) { SOUND.music.stop(1); SOUND.finale.start(); }
+  } else if (g.kind === "reveal") {
+    FINS.podSig = "";
+    el.innerHTML = `<div class="card fin-card center fin-reveal ${live ? "live" : ""}"><div class="fin-kicker">🏆 ${esc(HUNT.title)}</div><div id="podium"></div>
+      <a class="scroll-hint" onclick="$('afterReveal').scrollIntoView({behavior:'smooth'})">Scroll down for the gallery ↓</a></div>`;
+    if (live) {
+      SOUND.reveal(); warmFlash(); confetti();
+      if (musicOn && entered) { SOUND.music.stop(.5); SOUND.finale.start(); SOUND.finale.drop(); }
+    }
+  }
+  window.scrollTo({ top: 0, behavior: live ? "smooth" : "auto" });
+}
+function updateStage(g) {
+  const left = Math.max(0, Math.ceil((g.end - Date.now()) / 1000));
+  if (g.kind === "intro") { if ($("finCount")) $("finCount").textContent = left; }
+  else if (g.kind === "poll") {
+    $("finCount").textContent = left; $("finBar").style.width = Math.max(0, (g.end - Date.now()) / (g.end - g.start) * 100) + "%";
+    $("finCount").classList.toggle("low", left <= 10);
+    const counts = tallyVotes(FINS.votes, g.poll.key), total = Object.values(counts).reduce((a, b) => a + b, 0), mine = myVoteFor(g.poll.key);
+    const canVote = !!me.teamId && g.cands.some(c => c.teamId !== me.teamId);
+    $("finNote").textContent = !me.teamId ? "Only players on a team can vote. Watch the votes roll in!"
+      : !canVote ? "Every entry here is from your team, so you can't vote in this one. Fingers crossed!"
+      : mine ? "Vote locked in. You can switch it until the timer runs out." : "Tap Vote on your favorite. You can't vote for your own team.";
+    document.querySelectorAll(".cand").forEach(el => {
+      const id = el.dataset.up, n = counts[id] || 0, own = el.classList.contains("mine"), btn = el.querySelector(".cand-btn");
+      el.querySelector(".vn").textContent = `${n} vote${n === 1 ? "" : "s"}`;
+      el.querySelector(".vbar i").style.width = (total ? n / total * 100 : 0) + "%";
+      el.classList.toggle("voted", mine === id);
+      btn.disabled = own || !me.teamId; btn.classList.toggle("hidden", !me.teamId);
+      btn.textContent = own ? "Your team" : mine === id ? "✔ Your vote" : "🗳 Vote";
+    });
+  } else if (g.kind === "result") {
+    const a = FINS.awards[g.poll.key], el = $("finResult"), sig = a ? JSON.stringify(a.winners) : "wait";
+    if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+    if (!a) { el.innerHTML = `<h2 class="neon fin-big">Counting votes…</h2><div class="fin-spin">🎁</div>`; return; }
+    if (!a.winners.length) { el.innerHTML = `<h2 class="neon fin-big">No votes cast</h2><p class="fin-sub">Nobody scores this one.</p>`; return; }
+    const w = g.cands.find(c => c.id === a.winners[0]);
+    el.innerHTML = `${w ? `<div class="res-media">${candMedia(w).replace("<video ", "<video autoplay loop ")}</div>` : ""}
+      <h2 class="neon fin-big">🏆 ${esc(a.teams.join(" & "))}</h2>
+      <p class="result">+${FIN.pts} POINTS</p><p class="small">${a.votes} vote${a.votes === 1 ? "" : "s"}${a.winners.length > 1 ? " · it's a tie!" : ""}</p>`;
+    if (a.teams.includes(me.team)) SOUND.score(true); else SOUND.vote();
+  } else if (g.kind === "suspense") {
+    const el = (Date.now() - g.start) / 1000, total = (g.end - g.start) / 1000;
+    const lines = [[0, "Tallying the final scores…"], [3, "Making a list…"], [6, "Checking it twice…"], [total - 4, "And the winner is…"]];
+    let li = 0; lines.forEach(([t], i) => { if (el >= t) li = i; });
+    if (li !== FINS.susLine) {
+      FINS.susLine = li; const t = $("susText"); t.textContent = lines[li][1]; t.classList.remove("in"); void t.offsetWidth; t.classList.add("in");
+      if (li) flickerScreen();
+    }
+    $("susBar").style.width = Math.min(100, el / total * 100) + "%";
+    if (!FINS.rolled && el >= total - 4.2) { FINS.rolled = true; SOUND.drumroll(4); }
+  } else if (g.kind === "reveal") {
+    const sig = teams.map(t => t.id + ":" + t.points).join("|");
+    if (sig === FINS.podSig) return; FINS.podSig = sig;
+    const [a, b, c, ...rest] = teams, row = t => `<span class="p-name">${esc(t.name)}</span><span class="p-pts">${t.points || 0} pts</span>`;
+    $("podium").innerHTML = !a ? `<h2 class="neon fin-big">No teams played ❄️</h2>` : `
+      <div class="pod-1 ${a.id === me.teamId ? "me" : ""}"><div class="crown">👑</div><div class="pod-label">Winner</div>${row(a)}
+        <div class="p-members">${(a.members || []).map(esc).join(" · ")}</div></div>
+      <div class="pod-rest">${[b, c].filter(Boolean).map((t, i) => `<div class="pod-${i + 2} ${t.id === me.teamId ? "me" : ""}"><span class="medal">${["🥈", "🥉"][i]}</span>${row(t)}</div>`).join("")}</div>
+      ${rest.length ? `<div class="pod-more">${rest.map((t, i) => `<div class="row ${t.id === me.teamId ? "me" : ""}"><span class="rk">#${i + 4}</span><span class="nm">${esc(t.name)}</span><span class="pt">${t.points || 0}</span></div>`).join("")}</div>` : ""}`;
+  }
+}
+async function castVote(uid) {
+  const g = FINS.seg; if (!g || g.kind !== "poll" || Date.now() > g.end || !me.teamId) return;
+  const c = g.cands.find(x => x.id === uid); if (!c) return;
+  if (c.teamId === me.teamId) return deny("You can't vote for your own team 🎅");
+  SOUND.vote(); FINS.myVotes[g.poll.key] = uid; updateStage(g);
+  const run = runOf(state);
+  try {
+    await db.collection(COL.votes).doc(`${run}_${g.poll.key}_${playerKey(me.teamId, me.name)}`)
+      .set({ run, poll: g.poll.key, voter: me.name, voterTeam: me.teamId, uploadId: uid, forTeam: c.teamId, at: Date.now() });
+  } catch (e) { delete FINS.myVotes[g.poll.key]; deny("Vote didn't go through: " + (e.code || e.message)); }
+}
+function confetti() {
+  const box = document.createElement("div"); box.className = "confetti";
+  box.innerHTML = Array.from({ length: 46 }, () => `<i style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.6).toFixed(2)}s;animation-duration:${(3.2 + Math.random() * 2.5).toFixed(2)}s;font-size:${(18 + Math.random() * 22) | 0}px">${["🎄", "⭐", "❄️", "🎁", "🔔", "✨"][Math.random() * 6 | 0]}</i>`).join("");
+  document.body.appendChild(box); setTimeout(() => box.remove(), 7500);
+}
+
+/* ---------- gallery (after the reveal): filter by team or item ---------- */
+let galleryList = [];
+function buildFilters() {
+  const ft = $("fTeam").value, fi = $("fItem").value, ups = FINS.uploads;
+  const tm = [...new Map(ups.map(u => [u.teamId, u.teamName])).entries()].sort((a, b) => String(a[1]).localeCompare(b[1]));
+  $("fTeam").innerHTML = `<option value="">All teams</option>` + tm.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("");
+  const have = new Set(ups.map(u => u.itemId));
+  const groups = CATEGORIES.map(c => [c.title, c.items.map((_, i) => `${c.key}-${i}`).filter(id => have.has(id)).map(id => [id, ITEMS[id].name])])
+    .concat([["⚡ Bonus tasks", [...new Map(ups.filter(u => u.category === "bonus").map(u => [u.itemId, u.itemName])).entries()]]]);
+  $("fItem").innerHTML = `<option value="">All items</option><option value="@video">🎬 Videos only</option>` +
+    groups.filter(([, l]) => l.length).map(([t, l]) => `<optgroup label="${esc(t)}">${l.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</optgroup>`).join("");
+  if ([...$("fTeam").options].some(o => o.value === ft)) $("fTeam").value = ft;
+  if ([...$("fItem").options].some(o => o.value === fi)) $("fItem").value = fi;
+}
+function renderGallery() {
+  const ft = $("fTeam").value, fi = $("fItem").value;
+  const list = FINS.uploads.filter(u => (!ft || u.teamId === ft) && (!fi || (fi === "@video" ? (u.contentType || "").startsWith("video") : u.itemId === fi)));
+  $("gCount").textContent = `${list.length} submission${list.length === 1 ? "" : "s"}`;
+  galleryList = list;
+  $("galleryGrid").innerHTML = list.map((u, i) => `<div class="g"><h4>${esc(u.teamName)}${u.by ? ` · ${esc(u.by)}` : ""}<span>${esc(u.itemName)}</span></h4>
+    <div class="g-media" onclick="openLB(${i},'g')">${candMedia(u)}</div></div>`).join("")
+    || `<p class="center small">Nothing here yet.</p>`;
+}
+
+/* ---------- fullscreen viewer (tap a photo; swipe or arrows to move) ---------- */
+let galleryView = [], lbIdx = -1;
+function openLB(i, which = "g") {
+  galleryView = which === "p" ? (FINS.seg?.cands || []) : galleryList;
+  if (!galleryView.length) return;
+  SOUND.tap(); lbIdx = i; $("lb").classList.remove("hidden"); document.body.classList.add("lb-open"); drawLB();
+}
+function closeLB() {
+  $("lb").classList.add("hidden"); document.body.classList.remove("lb-open"); $("lbStage").innerHTML = ""; lbIdx = -1;
+}
+function stepLB(d) {
+  if (lbIdx < 0 || galleryView.length < 2) return;
+  lbIdx = (lbIdx + d + galleryView.length) % galleryView.length; drawLB(d);
+}
+function drawLB(dir = 0) {
+  const u = galleryView[lbIdx]; if (!u) return closeLB();
+  const media = (u.contentType || "").startsWith("video")
+    ? `<video src="${esc(u.url)}" controls autoplay playsinline></video>` : `<img src="${esc(u.url)}" alt="">`;
+  $("lbStage").innerHTML = `<div class="lb-item ${dir > 0 ? "from-r" : dir < 0 ? "from-l" : ""}">${media}</div>`;
+  $("lbCap").innerHTML = `<b>${esc(u.itemName)}</b><span>${esc(u.teamName)}${u.by ? ` · ${esc(u.by)}` : ""}</span>`;
+  $("lbCount").textContent = `${lbIdx + 1} / ${galleryView.length}`;
+  $("lb").classList.toggle("single", galleryView.length < 2);
+  // warm up the neighbours so swiping feels instant
+  [1, -1].forEach(d => { const n = galleryView[(lbIdx + d + galleryView.length) % galleryView.length]; if (n && !(n.contentType || "").startsWith("video")) new Image().src = n.url; });
+}
+document.addEventListener("keydown", e => {
+  if (lbIdx < 0) return;
+  if (e.key === "ArrowRight") stepLB(1); else if (e.key === "ArrowLeft") stepLB(-1); else if (e.key === "Escape") closeLB();
+});
+(function swipe() {
+  let x0 = null, y0 = 0, t0 = 0;
+  const el = $("lbStage");
+  el.addEventListener("touchstart", e => { if (e.touches.length !== 1) return x0 = null; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+  el.addEventListener("touchmove", e => {
+    if (x0 === null) return; const it = el.firstElementChild; if (it) it.style.transform = `translateX(${e.touches[0].clientX - x0}px)`;
+  }, { passive: true });
+  el.addEventListener("touchend", e => {
+    if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    const it = el.firstElementChild;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) stepLB(dx < 0 ? 1 : -1);
+    else if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.5) closeLB();
+    else if (it) { it.style.transition = "transform .2s"; it.style.transform = ""; }
+  });
+})();
+
+/* ---------- boot ---------- */
+if (me.teamId) enter(); else render();
+</script>
+</body>
+</html>
