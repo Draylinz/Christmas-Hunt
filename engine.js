@@ -247,7 +247,7 @@ const SOUND = (() => {
 
   // ---------- lofi Christmas soundtrack ----------
   // Public-domain carol melodies (Jingle Bells, 1857; Deck the Halls, traditional Welsh) in an original lofi arrangement, no vinyl crackle.
-  let mBus, mPlaying = false, mTimer = null, mNext = 0, mStep = 0;
+  let mBus, mPlaying = false, mTimer = null, mNext = 0, mStep = 0, mHeld = false;
   const BPM = 76, S16 = 60 / BPM / 4;
   const V = {                        // [bass root, rootless electric-piano voicing]
     C9: [36, [52, 55, 59, 62]], C69: [36, [52, 55, 57, 62]], Am9: [33, [55, 59, 60, 64]], Dm9: [38, [53, 57, 60, 64]],
@@ -345,7 +345,7 @@ const SOUND = (() => {
     get playing() { return mPlaying; },
     start() {
       if (mPlaying) return; init(); mInit(); mPlaying = true; mStep = 0; mNext = ctx.currentTime + .1;
-      fadeTo(.9, 3); mTimer = setInterval(mSchedule, 60); mSchedule();
+      fadeTo(mHeld ? .1 : .9, 3); mTimer = setInterval(mSchedule, 60); mSchedule();
     },
     stop(fade = 1.5) {
       if (!mPlaying) return; mPlaying = false; clearInterval(mTimer); fadeTo(0, fade);
@@ -411,7 +411,7 @@ const SOUND = (() => {
     get playing() { return fPlaying; },
     start() {
       if (fPlaying || muted) return; init(); fInit(); fPlaying = true; fStep = 0; fNext = ctx.currentTime + .1; fT0 = fNext; fDrums = false;
-      const t = ctx.currentTime; fBus.gain.cancelScheduledValues(t); fBus.gain.setValueAtTime(0, t); fBus.gain.linearRampToValueAtTime(.95, t + 2.5);
+      const t = ctx.currentTime; fBus.gain.cancelScheduledValues(t); fBus.gain.setValueAtTime(0, t); fBus.gain.linearRampToValueAtTime(mHeld ? .1 : .95, t + 2.5);
       fTimer = setInterval(fSchedule, 60); fSchedule();
     },
     drop() { fDrums = true; fT0 = -99; },
@@ -422,8 +422,16 @@ const SOUND = (() => {
     prerender(steps, drums, at = .1) { init(); fInit(); fBus.gain.value = .95; fT0 = at; fDrums = !!drums; for (let i = 0; i < steps; i++) fPlayStep(i, at + i * F16); return at + steps * F16; }
   };
 
+  // keep the music low while someone watches a video with sound, then bring it back up
+  function hold(on) {
+    mHeld = !!on; if (!ctx) return; const t = ctx.currentTime;
+    const ramp = (g, v, s) => { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
+    if (mBus && mPlaying) ramp(mBus.gain, on ? .1 : .9, on ? .35 : 1.2);
+    if (fBus && fPlaying) ramp(fBus.gain, on ? .1 : .95, on ? .35 : 1.2);
+  }
+
   return {
-    init, N, music, finale,
+    init, N, music, finale, hold,
 
     // building drum roll for the big reveal
     drumroll: (sec = 4) => play(() => {
