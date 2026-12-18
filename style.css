@@ -470,6 +470,17 @@ body.entered .hero-title .ltr{animation:tubeon 1.6s var(--d) steps(1) forwards, 
 .t-count{position:absolute;top:8px;left:8px;font-size:12px;font-weight:700;padding:3px 7px;border-radius:8px;background:rgba(4,8,16,.78);color:var(--text)}
 .t-timer{position:absolute;top:8px;left:8px;right:52px;font-size:11px;font-weight:700;padding:3px 7px;border-radius:8px;background:rgba(20,10,0,.8);color:var(--amber);
   border:1px solid var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ✕ delete button on squares your team has uploaded */
+.t-del{position:absolute;top:6px;left:6px;z-index:3;width:34px;height:34px;min-height:0;padding:0;margin:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;line-height:1;letter-spacing:0;
+  background:rgba(8,6,14,.82);border:1.5px solid rgba(255,255,255,.55);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);text-shadow:none}
+.t-del:hover,.t-del:active{background:#c0182f;border-color:#ff6b7d;box-shadow:0 0 10px var(--redglow)}
+.tile.can-del .t-count{left:46px;top:12px}
+.del-box .del-thumb{width:min(60vw,200px);aspect-ratio:1;margin:4px auto 10px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.del-box .del-thumb img,.del-box .del-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.del-box .del-name{font-weight:800;font-size:18px;margin:0 0 6px}
+.del-btns{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.del-btns button,.eventbox.blue-box .del-btns button.ghost{flex:1;max-width:170px;margin:0}
 .tile.done{border:2px solid var(--green);box-shadow:0 0 10px var(--green),inset 0 0 14px rgba(93,255,158,.15)}
 .tile.done .t-pts{color:var(--green);border-color:var(--green);box-shadow:0 0 8px var(--greenglow)}
 .tile.done .t-cap em{color:var(--green);text-shadow:0 0 6px var(--greenglow)}
