@@ -6,12 +6,12 @@
 <meta name="robots" content="noindex">
 <title>Host Control · Christmas Hunt</title>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=23"></script>
-<script src="engine.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="engine.js?v=24"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -134,7 +134,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--blue);margin:10px 0 4
   </div>
 
   <div class="card">
-    <h3>🗳 End-of-game voting</h3>
+    <h3>🏆 Winner reveal</h3>
     <div id="finHost" class="small">Starts automatically when the clock hits zero.</div>
   </div>
 
@@ -232,7 +232,7 @@ $("startBtn").onclick = async () => {
   sendChat("🎅 HOST", "", "🟢 The hunt has begun! Good luck!", "host");
 };
 $("endBtn").onclick = async () => {
-  if (!confirm("End the hunt for everyone now? The end-of-game voting starts right away.")) return;
+  if (!confirm("End the hunt for everyone now? The winner reveal starts right away.")) return;
   // endedAt starts the finale clock; don't reset it if the hunt already ended on its own
   await stateRef.set(phase(state) === "running" ? { status: "ended", endedAt: FV.serverTimestamp() } : { status: "ended" }, { merge: true });
 };
@@ -357,8 +357,8 @@ db.collection(COL.uploads).onSnapshot(s => {
   hUploads = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).sort((a, b) => (tsMs(a.createdAt) || 0) - (tsMs(b.createdAt) || 0));
 });
 
-/* end-of-game voting monitor (the host page also pays out polls, so it works even if no player has the page open) */
-$("finHost").textContent = `Starts automatically the moment the clock hits zero: ${FIN.polls.map(p => p.icon + " " + p.title).join(", ")}. ${FIN.pollSeconds} s each, +${FIN.pts} pts to the winner.`;
+/* end-of-game monitor: shows where every phone is in the finale (polls only run if FINALE.polls has any) */
+$("finHost").textContent = `Starts automatically the moment the clock hits zero (or when you press End Now): "Time's up" for ${FIN.introSeconds} seconds, a countdown set to Carol of the Bells for ${FIN.suspenseSeconds} seconds, then the winner and the photo gallery on every phone.`;
 function hostFinale() {
   if (phase(state) !== "ended") { hRun = null; hUnsub.forEach(u => u()); hUnsub = []; return; }
   const run = runOf(state);
@@ -370,8 +370,8 @@ function hostFinale() {
   const segs = finaleTimeline(state, hUploads); if (!segs.length) return;
   const g = finaleAt(segs), left = Math.max(0, Math.ceil((g.end - Date.now()) / 1000));
   if (g.kind === "result" && !hTried[g.poll.key]) { hTried[g.poll.key] = 1; setTimeout(() => { if (!hAwards[g.poll.key]) awardPoll(state, g, hVotes).catch(e => console.warn(e)); }, 2500); }
-  const now = { intro: `Intro screen · first poll in ${left}s`, poll: `Poll ${(g.idx ?? 0) + 1}: ${g.poll?.title} · ${left}s left`, result: `Showing the ${g.poll?.title} winner`,
-    empty: `${g.poll?.title}: no entries, skipping`, suspense: `Suspense build-up · reveal in ${left}s`, reveal: "🏆 Winner revealed. Gallery is open." }[g.kind];
+  const now = { intro: `"Time's up" screen · countdown starts in ${left}s`, poll: `Poll ${(g.idx ?? 0) + 1}: ${g.poll?.title} · ${left}s left`, result: `Showing the ${g.poll?.title} winner`,
+    empty: `${g.poll?.title}: no entries, skipping`, suspense: `🔔 Carol of the Bells countdown · winner in ${left}s`, reveal: "🏆 Winner revealed. Gallery is open." }[g.kind];
   const polls = FIN.polls.map(p => {
     const seg = segs.find(x => x.poll?.key === p.key), counts = tallyVotes(hVotes, p.key), a = hAwards[p.key];
     const top = (seg?.cands || []).map(c => [c, counts[c.id] || 0]).sort((x, y) => y[1] - x[1]).slice(0, 3)
