@@ -382,6 +382,8 @@ body.entered .hero-title .ltr{animation:tubeon 1.6s var(--d) steps(1) forwards, 
 .loc-chip .dot{width:9px;height:9px;border-radius:50%;background:#555;flex:none}
 .loc-chip .dot.on{background:var(--blue);box-shadow:0 0 8px var(--blue);animation:pulse 1.6s infinite}
 .loc-chip a{margin-left:auto}
+.loc-chip.off{border-color:var(--red);background:rgba(255,51,85,.1);color:#ffd9de;font-weight:600}
+.loc-chip .dot.warn{background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.2s infinite}
 .eventbox.blue-box{border-color:var(--blue);box-shadow:0 0 10px var(--blue),0 0 50px var(--blueglow),inset 0 0 30px rgba(43,255,138,.2);animation:none}
 .eventbox.blue-box h2{-webkit-text-stroke-color:var(--blue);text-shadow:0 0 8px var(--blueglow),0 0 24px var(--blueglow);animation:none;font-size:clamp(22px,6vw,30px)}
 .eventbox.blue-box button.ghost{margin-top:8px}
@@ -394,6 +396,7 @@ body.entered .hero-title .ltr{animation:tubeon 1.6s var(--d) steps(1) forwards, 
 /* ===== Challenge list: category cards + square tiles ===== */
 .found-line{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--muted)}
 .found-line b{color:var(--text)}
+#playCard{scroll-margin-top:96px}
 .rank-link{margin-left:auto;font-weight:700;color:var(--amber)!important;text-shadow:0 0 8px var(--amberglow)}
 .cat-grid{display:grid;gap:14px;margin-top:16px}
 .catcard{display:flex;align-items:center;gap:16px;padding:18px;border-radius:16px;cursor:pointer;position:relative;overflow:hidden;
@@ -595,6 +598,45 @@ body.fin-dark main>*:not(#v-results),body.fin-dark .chatbtn,body.fin-dark .chatp
 .pod-2 .p-name,.pod-3 .p-name{font-weight:700;font-size:20px}
 .pod-2 .p-pts,.pod-3 .p-pts{font-family:VT323,monospace;font-size:24px;color:var(--muted)}
 .pod-1.me,.pod-2.me,.pod-3.me{outline:2px solid var(--blue);outline-offset:4px}
+
+/* ---- live leaderboard (game view) ---- */
+.card.stand{border-color:var(--amber);scroll-margin-top:96px;padding:16px 16px 10px;
+  background:linear-gradient(180deg,rgba(255,210,63,.1),transparent 50%),var(--panel);box-shadow:0 0 12px var(--amberglow),0 0 40px rgba(255,210,63,.15),inset 0 0 24px rgba(255,210,63,.08)}
+.stand-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stand-head h3{margin:0;font-size:clamp(20px,5.4vw,26px);-webkit-text-stroke-color:var(--amber);text-shadow:0 0 8px var(--amberglow),0 0 22px var(--amberglow)}
+.live-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-family:VT323,monospace;font-size:18px;letter-spacing:.14em;color:#ffdde2;border:1.5px solid var(--red);background:rgba(255,51,85,.14)}
+.live-pill i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.2s infinite}
+.stand-gap{margin:8px 2px 12px;font-size:15px;font-weight:600;color:var(--amber);text-shadow:0 0 10px rgba(255,210,63,.35)}
+.stand-gap:empty{display:none}
+.stand-row{position:relative;display:grid;grid-template-columns:2.3em minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 14px 9px 10px;margin-bottom:8px;border-radius:12px;overflow:hidden;
+  background:rgba(255,255,255,.035);border:1.5px solid rgba(255,255,255,.09);transition:transform .3s}
+.stand-row .bar{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:linear-gradient(90deg,rgba(43,255,138,.2),rgba(43,255,138,.05));transition:width .8s ease}
+.stand-row>*:not(.bar){position:relative}
+.stand-row .rk{font-size:22px;text-align:center;font-family:VT323,monospace;color:var(--muted)}
+.stand-row .nm{font-size:17px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stand-row .nm small{display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--muted)}
+.stand-row .pt{font-family:VT323,monospace;font-size:36px;line-height:.9;color:var(--amber);text-shadow:0 0 8px var(--amberglow),0 0 20px rgba(255,210,63,.3)}
+.stand-row .you{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:6px;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.12em;vertical-align:3px;background:var(--blue);color:#03160b}
+.stand-row .mv{display:inline-block;margin-left:6px;font-style:normal;font-size:13px;vertical-align:2px;animation:blink .8s 4}
+.stand-row .mv.up{color:var(--green)}.stand-row .mv.dn{color:var(--red)}
+.stand-row.r1{border-color:rgba(255,210,63,.7);box-shadow:0 0 12px var(--amberglow)}
+.stand-row.r1 .bar{background:linear-gradient(90deg,rgba(255,210,63,.26),rgba(255,210,63,.06))}
+.stand-row.me{border-color:var(--blue);box-shadow:0 0 14px var(--blueglow),inset 0 0 12px rgba(43,255,138,.12)}
+.stand-more{display:block;text-align:center;margin:2px 0 6px;font-weight:700}
+@media (min-width:861px){.stand-row .nm{font-size:18px}.stand-row .pt{font-size:40px}}
+
+/* thin rank strip that hangs under the header once the big card scrolls away */
+.minirank{position:absolute;left:0;right:0;top:100%;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;
+  padding:6px 14px;cursor:pointer;font-family:Rubik,sans-serif;font-size:14.5px;font-weight:600;color:#fff3cc;
+  background:linear-gradient(180deg,rgba(44,32,4,.97),rgba(22,16,3,.95));border-bottom:1.5px solid var(--amber);box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 14px var(--amberglow);animation:peekin .3s ease-out}
+.minirank b{font-family:VT323,monospace;font-weight:400;font-size:25px;line-height:.85;color:var(--amber);text-shadow:0 0 8px var(--amberglow)}
+.minirank .mr-of{color:#d9c88f;font-size:13px}
+.minirank .mr-sep{color:rgba(255,210,63,.45)}
+.minirank .mr-gap{overflow:hidden;text-overflow:ellipsis}
+.minirank .mr-go{margin-left:4px;color:var(--amber);font-size:12px}
+#sideSlot{align-self:stretch}      /* lets the docked chat/leaderboard panel stay pinned while you scroll */
+body.mini-on .chatpanel.docked{top:124px;height:calc(100vh - 150px)}
+.lock-note{font-size:12px;color:var(--muted)}
 .pod-more{max-width:560px;margin:14px auto 0;text-align:left}
 .scroll-hint{display:inline-block;margin-top:20px;color:var(--blue)!important;text-shadow:0 0 8px var(--blue);cursor:pointer;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(5px)}}
