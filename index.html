@@ -9,12 +9,12 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=25">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="config.js?v=24"></script>
-<script src="engine.js?v=24"></script>
+<script src="engine.js?v=25"></script>
 </head>
 <body>
 
@@ -261,7 +261,7 @@
 
 <!-- fullscreen gallery viewer -->
 <div class="lbx hidden" id="lb" onclick="if(event.target===this||event.target.id==='lbStage'||event.target.classList.contains('lb-item'))closeLB()">
-  <div class="lb-top"><span id="lbCount"></span><button class="lb-x" onclick="closeLB()" aria-label="Close">✕</button></div>
+  <div class="lb-top"><span id="lbCount"></span><a class="lb-save" id="lbSave" target="_blank" rel="noopener" onclick="saveMedia(event, galleryView[lbIdx])">⬇ Save</a><button class="lb-x" onclick="closeLB()" aria-label="Close">✕</button></div>
   <div class="lb-stage" id="lbStage"></div>
   <button class="lb-arrow prev" onclick="stepLB(-1)" aria-label="Previous">‹</button>
   <button class="lb-arrow next" onclick="stepLB(1)" aria-label="Next">›</button>
@@ -1101,7 +1101,7 @@ function render() {
 }
 
 /* ---------- end-of-game finale: time's up → suspense (Carol of the Bells) → reveal → gallery ---------- */
-const SONG_MS = 45000;   // the song keeps going this long after the reveal, then the lofi carols come back
+const SONG_MS = 10000;   // the song keeps going ~10 s after the winner is announced, then the lofi carols come back
 const FINS = { run: null, unsub: [], uploads: [], votes: [], awards: {}, ready: false, timer: null, key: "", seg: null, myVotes: {}, tried: {}, podSig: "", rolled: false, susLine: -1 };
 function startFinale() {
   const run = runOf(state);
@@ -1222,7 +1222,7 @@ function updateStage(g) {
     if (!FINS.rolled && el >= total - 4.2) { FINS.rolled = true; SOUND.drumroll(4); }
   } else if (g.kind === "reveal") {
     // after a while, hand the music back to the lofi carols
-    if (musicOn && entered && SOUND.finale.playing && Date.now() - g.start > SONG_MS) { SOUND.finale.stop(4); setTimeout(() => musicOn && entered && !document.hidden && SOUND.music.start(), 2500); }
+    if (musicOn && entered && SOUND.finale.playing && Date.now() - g.start > SONG_MS) { SOUND.finale.stop(3); if (!document.hidden) SOUND.music.start(); }   // crossfade
     const sig = teams.map(t => t.id + ":" + t.points).join("|");
     if (sig === FINS.podSig) return; FINS.podSig = sig;
     const [a, b, c, ...rest] = teams, row = t => `<span class="p-name">${esc(t.name)}</span><span class="p-pts">${t.points || 0} pts</span>`;
@@ -1270,9 +1270,59 @@ function renderGallery() {
   $("gCount").textContent = `${list.length} submission${list.length === 1 ? "" : "s"}`;
   galleryList = list;
   $("galleryGrid").innerHTML = list.map((u, i) => `<div class="g"><h4>${esc(u.teamName)}${u.by ? ` · ${esc(u.by)}` : ""}<span>${esc(u.itemName)}</span></h4>
-    <div class="g-media" onclick="openLB(${i},'g')">${candMedia(u)}</div></div>`).join("")
+    <div class="g-media" onclick="openLB(${i},'g')">${candMedia(u)}</div>
+    <a class="g-save" href="${esc(u.url)}" target="_blank" rel="noopener" onclick="saveMedia(event, galleryList[${i}])">⬇ Save ${(u.contentType || "").startsWith("video") ? "video" : "photo"}</a></div>`).join("")
     || `<p class="center small">Nothing here yet.</p>`;
+  probeFetch(list[0]);
 }
+
+/* ---------- saving photos & videos ---------- */
+// One tap downloads (computer) or opens the share sheet with Save Image / Save Video (phone), but only if the
+// storage bucket lets this site download files directly. If not, the Save link just opens the full-size file.
+let canFetch = null;
+function probeFetch(u) {
+  if (canFetch !== null || !u) return;
+  canFetch = false;
+  fetch(u.url, { method: "HEAD", mode: "cors" }).then(r => { canFetch = r.ok; }).catch(() => { canFetch = false; });
+}
+const fileSafe = s => String(s || "").normalize("NFKD").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 40);
+function saveName(u) {
+  const vid = (u.contentType || "").startsWith("video"), ext = ((u.path || "").match(/\.([a-z0-9]{2,5})$/i)?.[1] || (vid ? "mp4" : "jpg")).toLowerCase();
+  return ["PleasantHill", fileSafe(u.teamName), fileSafe(u.itemName)].filter(Boolean).join("-") + "." + ext;
+}
+const saveCache = {};
+async function saveMedia(e, u) {
+  if (!u) return;
+  const vid = (u.contentType || "").startsWith("video");
+  if (!canFetch) {   // the link itself opens the file in a new tab
+    toast(vid ? "🎥 Video opened in a new tab. Use the share or download button there to save it." : "📸 Photo opened in a new tab. Press and hold it to save it.");
+    return;
+  }
+  e.preventDefault();
+  const btn = e.currentTarget, label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  try {
+    let file = saveCache[u.url];
+    if (!file) {
+      btn.textContent = "⏳ Getting it…";
+      const r = await fetch(u.url, { mode: "cors" }); if (!r.ok) throw new Error("HTTP " + r.status);
+      const blob = await r.blob(); file = saveCache[u.url] = new File([blob], saveName(u), { type: u.contentType || blob.type });
+    }
+    btn.textContent = label;
+    if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (err) { if (err.name === "AbortError") return; if (err.name === "NotAllowedError") { btn.textContent = "⬇ Tap again to save"; return; } throw err; }
+    }
+    const href = URL.createObjectURL(file), a = document.createElement("a"); a.href = href; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60000); toast("✔ Saved to your downloads");
+  } catch (err) { btn.textContent = label; console.warn("save", err); window.open(u.url, "_blank", "noopener"); }
+}
+
+// lower the music while a video plays with sound, bring it back when it stops
+const loudVids = new Set(), updHold = () => SOUND.hold(loudVids.size > 0);
+document.addEventListener("play", e => { const v = e.target; if (v.tagName === "VIDEO" && !v.muted) { loudVids.add(v); updHold(); } }, true);
+["pause", "ended"].forEach(t => document.addEventListener(t, e => { if (loudVids.delete(e.target)) updHold(); }, true));
+document.addEventListener("volumechange", e => { const v = e.target; if (v.tagName !== "VIDEO") return; if (!v.muted && !v.paused) loudVids.add(v); else loudVids.delete(v); updHold(); }, true);
+function stopLBVideo() { const v = $("lbStage").querySelector("video"); if (v) { v.pause(); loudVids.delete(v); updHold(); } }
 
 /* ---------- fullscreen viewer (tap a photo; swipe or arrows to move) ---------- */
 let galleryView = [], lbIdx = -1;
@@ -1282,6 +1332,7 @@ function openLB(i, which = "g") {
   SOUND.tap(); lbIdx = i; $("lb").classList.remove("hidden"); document.body.classList.add("lb-open"); drawLB();
 }
 function closeLB() {
+  stopLBVideo();
   $("lb").classList.add("hidden"); document.body.classList.remove("lb-open"); $("lbStage").innerHTML = ""; lbIdx = -1;
 }
 function stepLB(d) {
@@ -1290,6 +1341,8 @@ function stepLB(d) {
 }
 function drawLB(dir = 0) {
   const u = galleryView[lbIdx]; if (!u) return closeLB();
+  stopLBVideo();
+  const sv = $("lbSave"); sv.href = u.url; sv.textContent = sv.dataset.label = `⬇ Save ${(u.contentType || "").startsWith("video") ? "video" : "photo"}`;
   const media = (u.contentType || "").startsWith("video")
     ? `<video src="${esc(u.url)}" controls autoplay playsinline></video>` : `<img src="${esc(u.url)}" alt="">`;
   $("lbStage").innerHTML = `<div class="lb-item ${dir > 0 ? "from-r" : dir < 0 ? "from-l" : ""}">${media}</div>`;
