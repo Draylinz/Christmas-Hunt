@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=23"></script>
-<script src="engine.js?v=23"></script>
+<script src="config.js?v=24"></script>
+<script src="engine.js?v=24"></script>
 </head>
 <body>
 
@@ -301,7 +301,8 @@ function toggleMusic() {
 // the lofi loop plays before/after the hunt; the synth track takes over for the finale's suspense + reveal
 function resumeMusic() {
   if (!entered || !musicOn) return;
-  if (phase(state) === "ended" && ["suspense", "reveal"].includes(FINS.seg?.kind)) { SOUND.music.stop(.5); SOUND.finale.start(); if (FINS.seg.kind === "reveal") SOUND.finale.drop(); }
+  const g = FINS.seg, song = g && (g.kind === "suspense" || (g.kind === "reveal" && Date.now() - g.start < SONG_MS));
+  if (phase(state) === "ended" && song) { SOUND.music.stop(.5); SOUND.finale.start(); if (g.kind === "reveal") SOUND.finale.drop(); }
   else if (phase(state) !== "running") SOUND.music.start();
 }
 function updAudioBtns() {
@@ -1099,7 +1100,8 @@ function render() {
   updMini();
 }
 
-/* ---------- end-of-game finale: intro → 3 polls → suspense → reveal → gallery ---------- */
+/* ---------- end-of-game finale: time's up → suspense (Carol of the Bells) → reveal → gallery ---------- */
+const SONG_MS = 45000;   // the song keeps going this long after the reveal, then the lofi carols come back
 const FINS = { run: null, unsub: [], uploads: [], votes: [], awards: {}, ready: false, timer: null, key: "", seg: null, myVotes: {}, tried: {}, podSig: "", rolled: false, susLine: -1 };
 function startFinale() {
   const run = runOf(state);
@@ -1141,10 +1143,9 @@ function enterStage(g, live) {
     el.innerHTML = `<div class="card fin-card center fin-intro">
       <div class="fin-kicker">⏰ Time's up</div>
       <h2 class="neon fin-big">The hunt is over…</h2>
-      <p class="fin-sub">…but the night isn't. There are still points up for grabs.</p>
-      <div class="fin-steps">${FIN.polls.map((p, i) => `<div class="fin-step" style="--d:${.3 + i * .25}s"><span>${p.icon}</span><b>${esc(p.title)}</b><i>+${FIN.pts}</i></div>`).join("")}</div>
-      <p class="small">Vote for your favorite in each poll. You can't vote for your own team.</p>
-      <div class="fin-count">First poll opens in <b id="finCount"></b></div></div>`;
+      <p class="fin-sub">Phones down! The last photos are landing and the final scores are locking in.</p>
+      <p class="small">Stay on this screen. The winner is revealed in a moment.</p>
+      <div class="fin-count">Final countdown starts in <b id="finCount"></b></div></div>`;
   } else if (g.kind === "poll") {
     const p = g.poll;
     el.innerHTML = `<div class="card fin-card fin-poll">
@@ -1220,6 +1221,8 @@ function updateStage(g) {
     $("susBar").style.width = Math.min(100, el / total * 100) + "%";
     if (!FINS.rolled && el >= total - 4.2) { FINS.rolled = true; SOUND.drumroll(4); }
   } else if (g.kind === "reveal") {
+    // after a while, hand the music back to the lofi carols
+    if (musicOn && entered && SOUND.finale.playing && Date.now() - g.start > SONG_MS) { SOUND.finale.stop(4); setTimeout(() => musicOn && entered && !document.hidden && SOUND.music.start(), 2500); }
     const sig = teams.map(t => t.id + ":" + t.points).join("|");
     if (sig === FINS.podSig) return; FINS.podSig = sig;
     const [a, b, c, ...rest] = teams, row = t => `<span class="p-name">${esc(t.name)}</span><span class="p-pts">${t.points || 0} pts</span>`;
