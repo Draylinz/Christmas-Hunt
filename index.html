@@ -425,7 +425,6 @@ addEventListener("resize", () => { if (Math.abs(innerWidth - strandW) > 40) { st
   const tiles = [
     ...CATEGORIES.map(c => [c.icon, c.title, c.how || `${c.items.length} to find. ${c.pts} pt${c.pts === 1 ? "" : "s"} each.`]),
     ...(CATEGORIES.length ? [] : [["📋", "The challenge list", "Coming soon. When the hunt starts, this page turns into your game board: pick a challenge, snap a photo or video, and the points land instantly."]]),
-    ["⚡", "Surprise pop-ups", "Keep your phone handy. Pop-ups will appear at random with quick scenarios and trivia questions, and each one is a chance at bonus points."],
     ["❄️", "Snowball Fight", `Your phone shares its location during the hunt. ${HUNT.proximityStartMinutes || 0} minutes in, if you and a player from another team get within ${fmtRange(HUNT.proximityFeet)}, you two go 1-on-1. Tap the snowball as fast as you can for ${GT.seconds} seconds: most taps wins +${GT.pts} points for your team. Passengers tap only!`],
     ["💬", "Group chat", "The group chat is open now. Friendly trash talk is encouraged."],
     ["🏆", "Glory & gallery", "Watch every team's score move live on the leaderboard. Most points wins, and every photo and video gets revealed at the end."]
