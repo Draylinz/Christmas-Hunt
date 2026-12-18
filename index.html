@@ -9,12 +9,12 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=22"></script>
-<script src="engine.js?v=22"></script>
+<script src="config.js?v=23"></script>
+<script src="engine.js?v=23"></script>
 </head>
 <body>
 
@@ -203,11 +203,13 @@
         <div class="found-line"><span id="foundTxt">Found <b id="foundN">0</b> of <span id="totalN">0</span></span><a class="link rank-link" id="rankLine" onclick="scrollToStand()"></a></div>
         <div class="progress" id="foundBar"><div class="fill" id="foundFill"></div></div>
         <div class="loc-chip hidden" id="locChip"></div>
+        <div class="sec-tabs hidden" id="secTabs" role="tablist" aria-label="Hunt sections"></div>
         <div id="catView"><div class="cat-grid" id="catGrid"></div></div>
         <div id="itemView" class="hidden">
-          <div class="iv-head"><button class="ghost back" onclick="closeCat()">⬅ Back</button><h3 class="neon" id="catTitle"></h3></div>
-          <div class="small" id="catNote" style="margin:6px 2px 4px"></div>
+          <div class="iv-head"><h3 class="neon" id="catTitle"></h3><span class="iv-count" id="catCount"></span></div>
+          <div class="small iv-note" id="catNote"></div>
           <div class="tiles" id="items"></div>
+          <div class="sec-nav" id="secNav"></div>
         </div>
         <p class="small center" style="margin-top:18px">Playing as <b id="pName"></b> · 🔒 teams are locked</p>
       </div>
@@ -606,6 +608,7 @@ function renderStand() {
 }
 function updMini() {
   const el = $("miniRank"); if (!el) return;
+  requestAnimationFrame(() => typeof updStick === "function" && updStick());
   const t = teams.find(x => x.id === me.teamId);
   const on = !$("v-game").classList.contains("hidden") && !standInView && !!t;
   el.classList.toggle("hidden", !on); document.body.classList.toggle("mini-on", on);
@@ -625,28 +628,38 @@ function bonusList() {
 function getItem(id) { return ITEMS[id] || bonusList().find(b => b.id === id); }
 const myFound = c => c.items.filter((_, i) => (myTeam?.done || []).includes(`${c.key}-${i}`)).length;
 
+// sections = one tab each (live bonus tasks first, when there are any)
+function secList() {
+  return [...(bonusList().length ? [{ key: "bonus", icon: "⚡", short: "Bonus", bonus: true }] : []),
+    ...CATEGORIES.map(c => ({ key: c.key, icon: c.icon, short: c.short || c.title }))];
+}
+let tabCentered = null;
 function renderCats() {
   const bonuses = bonusList(), live = bonuses.filter(b => b.ev.expiresAtMs > Date.now() && !(b.ev.firstOnly && b.ev.claimedBy));
-  const cards = CATEGORIES.map(c => {
-    const n = myFound(c), all = n === c.items.length;
-    return `<div class="catcard ${all ? "complete" : ""}" role="button" tabindex="0" onclick="openCat('${c.key}')">
-      <div class="cc-ico">${c.icon}</div>
-      <div class="cc-body"><b>${esc(c.title)}</b><span>${esc(c.tagline || "")}</span>
-        <div class="cc-meta">${n}/${c.items.length} found · ${c.pts} pt${c.pts === 1 ? "" : "s"}${c.items.length > 1 ? " each" : ""}${all ? " · ✔ COMPLETE" : ""}</div>
-        <div class="progress"><div class="fill" style="width:${n / c.items.length * 100}%"></div></div></div>
-      <div class="cc-go">›</div></div>`;
-  });
-  if (bonuses.length) cards.unshift(`<div class="catcard bonuscard ${live.length ? "live" : ""}" role="button" tabindex="0" onclick="openCat('bonus')">
-      <div class="cc-ico">⚡</div>
-      <div class="cc-body"><b>Bonus Tasks</b><span>${live.length ? `${live.length} live right now. Hurry!` : "Limited-time tasks from live events"}</span>
-        <div class="cc-meta">${bonuses.filter(b => (myTeam?.done || []).includes(b.id)).length}/${bonuses.length} done</div></div>
-      <div class="cc-go">›</div></div>`);
-  if (!CATEGORIES.length) cards.push(`<div class="soon"><div class="soon-ico">🎄</div><b>Challenges coming soon</b>
-      <p>The list isn't posted yet. It shows up right here as soon as it's added.</p></div>`);
-  $("catGrid").innerHTML = cards.join("");
+  $("catView").classList.toggle("hidden", !!CATEGORIES.length);
+  $("catGrid").innerHTML = CATEGORIES.length ? "" : `<div class="soon"><div class="soon-ico">🎄</div><b>Challenges coming soon</b>
+      <p>The list isn't posted yet. It shows up right here as soon as it's added.</p></div>`;
+  const secs = secList(), bar = $("secTabs");
+  bar.classList.toggle("hidden", !secs.length); bar.classList.toggle("many", secs.length > 4);
+  bar.innerHTML = secs.map(s => {
+    const n = s.bonus ? bonuses.filter(b => (myTeam?.done || []).includes(b.id)).length : myFound(CAT[s.key]);
+    const tot = s.bonus ? bonuses.length : CAT[s.key].items.length, done = tot && n === tot;
+    return `<button class="sec-tab ${s.key === openKey ? "on" : ""} ${done ? "done" : ""} ${s.bonus ? "bonus" : ""} ${s.bonus && live.length ? "live" : ""}"
+      role="tab" aria-selected="${s.key === openKey}" onclick="openCat('${s.key}')"><span class="st-ico">${s.icon}</span><span class="st-name">${esc(s.short)}</span><span class="st-n">${done ? "✔" : `${n}/${tot}`}</span></button>`;
+  }).join("");
+  const on = bar.querySelector(".sec-tab.on");     // slide the strip so the open tab is in view (only when it changes)
+  if (on && tabCentered !== openKey) { tabCentered = openKey; bar.scrollTo({ left: Math.max(0, on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2) }); }
 }
-function openCat(k) { SOUND.tap(); openKey = k; renderItems(); $("playCard").scrollIntoView({ behavior: "smooth", block: "start" }); }
-function closeCat() { SOUND.tap(); openKey = null; renderItems(); }
+function openCat(k) {
+  if (k !== openKey) SOUND.tap();
+  openKey = k; if (k !== "bonus") store.set("sec", k);
+  renderItems();
+  // if the tabs are pinned at the top (you've scrolled down), jump to the start of the new section
+  const tabs = $("secTabs").getBoundingClientRect(), head = $("itemView").getBoundingClientRect().top;
+  if (head < tabs.bottom + 4) window.scrollTo({ top: scrollY + head - tabs.bottom - 8 });
+}
+function goSec(d) { const s = secList(), i = s.findIndex(x => x.key === openKey), nx = s[i + d]; if (nx) openCat(nx.key); }
+function closeCat() { openCat(CATEGORIES[0]?.key || null); }
 
 function mediaHTML(u) {
   return (u.contentType || "").startsWith("video")
@@ -654,10 +667,10 @@ function mediaHTML(u) {
 }
 function tileHTML(id, name, pts, opts = {}) {
   const done = (myTeam?.done || []).includes(id), ups = myThumbs[id] || [], last = ups[ups.length - 1];
-  const cta = busy.has(id) ? "⏳ Uploading…" : opts.closedLabel || (done ? "✔ Found · add more" : "📸 Tap to upload");
+  const cta = busy.has(id) ? "⏳ Uploading…" : opts.closedLabel || (done ? "✔ Found · add more" : opts.video ? "🎥 Tap to film" : "📸 Tap to upload");
   const media = last ? mediaHTML(last) : `<div class="t-ico">${opts.icon || "❔"}</div>`;
   return `<label class="tile ${done ? "done" : ""} ${last ? "has-media" : ""} ${opts.closed ? "expired" : ""} ${opts.cls || ""} ${busy.has(id) ? "busy" : ""}" data-id="${esc(id)}">
-    <input type="file" accept="image/*,video/*" ${opts.closed ? "disabled" : ""} onchange="onPick(this)">
+    <input type="file" accept="${opts.video ? "video/*" : "image/*,video/*"}" ${opts.closed ? "disabled" : ""} onchange="onPick(this)">
     <div class="t-media">${media}</div>
     <span class="t-pts">${done ? "✔" : "+" + pts}</span>${ups.length > 1 ? `<span class="t-count">×${ups.length}</span>` : ""}
     ${opts.timer ? `<span class="t-timer">${opts.timer}</span>` : ""}
@@ -668,13 +681,18 @@ const busy = new Set();
 
 function renderItems() {
   if (!myTeam) return;
-  renderCats();
   const bonuses = bonusList();
   if (openKey === "bonus" && !bonuses.length) openKey = null;
-  $("catView").classList.toggle("hidden", !!openKey); $("itemView").classList.toggle("hidden", !openKey);
+  if (openKey !== "bonus" && !CAT[openKey]) openKey = CAT[store.get("sec")] ? store.get("sec") : CATEGORIES[0]?.key || null;
+  renderCats();
+  $("itemView").classList.toggle("hidden", !openKey);
   if (!openKey) return;
+  const secs = secList(), si = secs.findIndex(s => s.key === openKey), prev = secs[si - 1], next = secs[si + 1];
+  $("secNav").innerHTML = (prev ? `<button class="ghost" onclick="goSec(-1)">‹ ${prev.icon} ${esc(prev.short)}</button>` : "<span></span>")
+    + (next ? `<button class="next" onclick="goSec(1)">${next.icon} ${esc(next.short)} ›</button>` : "<span></span>");
   if (openKey === "bonus") {
     $("catTitle").textContent = "⚡ Bonus Tasks";
+    $("catCount").textContent = `${bonuses.filter(b => (myTeam.done || []).includes(b.id)).length}/${bonuses.length} done`;
     $("catNote").textContent = "Limited-time tasks from live events. Be quick!";
     $("items").innerHTML = bonuses.map(b => {
       const left = Math.max(0, Math.ceil((b.ev.expiresAtMs - Date.now()) / 1000));
@@ -685,11 +703,28 @@ function renderItems() {
     }).join("");
     return;
   }
-  const c = CAT[openKey];
+  const c = CAT[openKey], ps = c.items.map((_, i) => ITEMS[`${c.key}-${i}`].pts), lo = Math.min(...ps), hi = Math.max(...ps);
   $("catTitle").textContent = `${c.icon} ${c.title}`;
-  $("catNote").textContent = `${myFound(c)}/${c.items.length} found · ${c.pts} pt${c.pts === 1 ? "" : "s"}${c.items.length > 1 ? " each" : ""} · tap a square to upload a photo or video`;
-  $("items").innerHTML = c.items.map((_, i) => { const it = ITEMS[`${c.key}-${i}`]; return tileHTML(it.id, it.name, it.pts, { icon: it.icon, hint: it.hint }); }).join("");
+  $("catCount").textContent = `${myFound(c)}/${c.items.length} found`;
+  $("catNote").textContent = [c.tagline, lo === hi ? `${lo} pt${lo === 1 ? "" : "s"} each` : `${lo}–${hi} pts each`, "tap a square to snap it"].filter(Boolean).join(" · ");
+  $("items").innerHTML = c.items.map((_, i) => { const it = ITEMS[`${c.key}-${i}`]; return tileHTML(it.id, it.name, it.pts, { icon: it.icon, hint: it.hint, video: it.video }); }).join("");
 }
+// swipe left/right on the squares to move between sections
+(function secSwipe() {
+  let x0 = null, y0 = 0, t0 = 0; const el = $("itemView");
+  el.addEventListener("touchstart", e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+  el.addEventListener("touchend", e => {
+    if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * .5 && Date.now() - t0 < 700) goSec(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+// the section tabs pin just under the header (and under the rank strip when it's showing)
+function updStick() {
+  const h = document.querySelector("header.top")?.getBoundingClientRect().height || 0, m = $("miniRank");
+  const extra = m && !m.classList.contains("hidden") ? m.getBoundingClientRect().height : 0;
+  document.documentElement.style.setProperty("--stick", Math.round(h + extra) + "px");
+}
+addEventListener("resize", updStick); updStick();
 // live countdown on bonus cards
 setInterval(() => {
   let expiredNow = false;
@@ -711,6 +746,7 @@ async function onPick(input) {
   if (phase(state) !== "running") return deny("The hunt isn't running right now.");
   if (item.cat === "bonus" && item.ev.expiresAtMs < Date.now()) return deny("⏰ That bonus has expired.");
   if (file.size > HUNT.maxFileMB * 1048576) return deny(`File is over ${HUNT.maxFileMB} MB. Try a shorter clip.`);
+  if (item.video && !((file.type || "").startsWith("video") || /\.(mov|mp4|webm|m4v)$/i.test(file.name))) return deny("🎥 This one needs a video. Try again and film it!");
 
   const contentType = file.type || (/\.(mov|mp4|webm)$/i.test(file.name) ? "video/mp4" : "image/jpeg");
   const path = `${UPLOAD_DIR}/${me.teamId}/${id.replace(":", "_")}_${Date.now()}.${extFor(file)}`;
