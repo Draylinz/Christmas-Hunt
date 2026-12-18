@@ -9,12 +9,12 @@
 <meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=21"></script>
-<script src="engine.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="engine.js?v=22"></script>
 </head>
 <body>
 
@@ -125,6 +125,7 @@
     <button class="mute" id="muteBtn" onclick="toggleMute()" title="Sound on/off">🔊</button>
     <div class="clock" id="clock">--:--</div>
   </div>
+  <div class="minirank hidden" id="miniRank" role="button" tabindex="0" onclick="scrollToStand()"></div>
 </header>
 
 <main>
@@ -168,7 +169,7 @@
         <p class="small center" id="inNote">See you on hunt night. Keep this page handy. It turns into your game board when the hunt starts.</p>
         <button class="purple" onclick="shareInvite()">📨 Invite your crew</button>
         <button class="chat-cta" onclick="toggleChat(true)">💬 Open the group chat</button>
-        <p class="small center" style="margin-top:12px"><a class="link" onclick="leave()">Switch team</a></p>
+        <p class="small center" style="margin-top:12px"><a class="link" onclick="leave()">Switch team</a><br><span class="lock-note">Teams lock when the hunt starts.</span></p>
       </div>
 
       <!-- who's coming -->
@@ -188,12 +189,18 @@
   <!-- ============ GAME (during the hunt) ============ -->
   <section id="v-game" class="layout hidden">
     <div>
+      <div class="card stand" id="standCard">
+        <div class="stand-head"><h3 class="neon">🏆 Live Leaderboard</h3><span class="live-pill"><i></i>LIVE</span></div>
+        <div class="stand-gap" id="standGap"></div>
+        <div class="stand-list" id="standList"></div>
+        <a class="link stand-more hidden" id="standMore" onclick="openPanel('board')"></a>
+      </div>
       <div class="card" id="playCard">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <h2 class="neon" id="teamLabel" style="margin:0;font-size:24px"></h2>
           <div><span id="myPoints" class="score-big">0</span> <span class="small">PTS</span></div>
         </div>
-        <div class="found-line"><span id="foundTxt">Found <b id="foundN">0</b> of <span id="totalN">0</span></span><a class="link rank-link" id="rankLine" onclick="openPanel('board')"></a></div>
+        <div class="found-line"><span id="foundTxt">Found <b id="foundN">0</b> of <span id="totalN">0</span></span><a class="link rank-link" id="rankLine" onclick="scrollToStand()"></a></div>
         <div class="progress" id="foundBar"><div class="fill" id="foundFill"></div></div>
         <div class="loc-chip hidden" id="locChip"></div>
         <div id="catView"><div class="cat-grid" id="catGrid"></div></div>
@@ -202,7 +209,7 @@
           <div class="small" id="catNote" style="margin:6px 2px 4px"></div>
           <div class="tiles" id="items"></div>
         </div>
-        <p class="small center" style="margin-top:18px">Playing as <b id="pName"></b> · <a class="link" onclick="leave()">Switch team</a></p>
+        <p class="small center" style="margin-top:18px">Playing as <b id="pName"></b> · 🔒 teams are locked</p>
       </div>
     </div>
     <aside id="sideSlot"></aside>
@@ -416,7 +423,7 @@ addEventListener("resize", () => { if (Math.abs(innerWidth - strandW) > 40) { st
     ...CATEGORIES.map(c => [c.icon, c.title, c.how || `${c.items.length} to find. ${c.pts} pt${c.pts === 1 ? "" : "s"} each.`]),
     ...(CATEGORIES.length ? [] : [["📋", "The challenge list", "Coming soon. When the hunt starts, this page turns into your game board: pick a challenge, snap a photo or video, and the points land instantly."]]),
     ["⚡", "Surprise pop-ups", "Keep your phone handy. Pop-ups will appear at random with quick scenarios and trivia questions, and each one is a chance at bonus points."],
-    ["❄️", "Snowball Fight", `Share your location and, ${HUNT.proximityStartMinutes || 0} minutes in, your phone pings with the name of any rival player within ${fmtRange(HUNT.proximityFeet)}. A SNOWBALL THEM button lights up on both teams' phones: first to tap steals ${GT.steal} points. Passengers tap only!`],
+    ["❄️", "Snowball Fight", `Your phone shares its location during the hunt. ${HUNT.proximityStartMinutes || 0} minutes in, it pings with the name of any rival player within ${fmtRange(HUNT.proximityFeet)}. A SNOWBALL THEM button lights up on both teams' phones: first to tap steals ${GT.steal} points. Passengers tap only!`],
     ["💬", "Group chat", "The group chat is open now. Friendly trash talk is encouraged."],
     ["🏆", "Glory & gallery", "Watch every team's score move live on the leaderboard. Most points wins, and every photo and video gets revealed at the end."]
   ];
@@ -471,6 +478,11 @@ async function doJoin() {
   if (!name) { SOUND.error(); return $("joinErr").textContent = "Enter your name first."; }
   try {
     let id, tname;
+    if (phase(state) !== "waiting") {
+      const lc = name.toLowerCase(), pick = mode === "create" ? slug($("newTeamName").value.trim()) : $("teamSelect").value;
+      const other = teams.find(t => t.id !== pick && (t.members || []).some(m => String(m).toLowerCase() === lc));
+      if (other) { SOUND.error(); return $("joinErr").textContent = `"${name}" is already playing for ${other.name}. Teams are locked once the hunt starts. If that isn't you, add your last initial.`; }
+    }
     if (mode === "create") {
       tname = $("newTeamName").value.trim(); id = slug(tname);
       if (!id) { SOUND.error(); return $("joinErr").textContent = "Give your team a name."; }
@@ -491,6 +503,7 @@ async function doJoin() {
   } catch (e) { $("joinErr").textContent = "Couldn't join: " + e.message; }
 }
 async function leave() {
+  if (phase(state) !== "waiting") { SOUND.error(); return toast("🔒 Teams are locked once the hunt starts."); }
   if (!confirm("Switch teams? Your current team keeps its points.")) return;
   try { await db.collection(COL.teams).doc(me.teamId).update({ members: FV.arrayRemove(me.name) }); } catch {}
   stopSharing(true);
@@ -528,9 +541,80 @@ function updateMine() {
   updRank(); renderItems();
 }
 function updRank() {
-  const i = teams.findIndex(t => t.id === me.teamId);
-  $("rankLine").textContent = i < 0 ? "🏆 Leaderboard" : `🏆 #${i + 1} of ${teams.length}`;
+  const t = teams.find(x => x.id === me.teamId);
+  $("rankLine").textContent = !t || !topPts() ? "🏆 Leaderboard" : `🏆 #${rankOf(t)} of ${teams.length}`;
+  renderStand();
 }
+
+/* ---------- live leaderboard: big card at the top of the game + a strip under the header once you scroll ---------- */
+const pts = t => t?.points || 0;
+const topPts = () => teams.reduce((m, t) => Math.max(m, pts(t)), 0);
+const rankOf = t => 1 + teams.filter(o => pts(o) > pts(t)).length;      // ties share a rank
+const ptxt = n => `${n} pt${n === 1 ? "" : "s"}`;
+let standPrev = null, standTimer = null, standInView = true;
+const standMoves = {};
+function standGap(t, short) {
+  if (!t) return "";
+  const mine = pts(t), lead = topPts(), r = rankOf(t);
+  if (teams.length < 2) return short ? "only team so far" : "You're the only team so far.";
+  if (!lead) return short ? "no points yet" : "Everyone's at 0. The first find takes the lead!";
+  if (r === 1) {
+    const next = Math.max(...teams.filter(o => o.id !== t.id).map(pts));
+    if (next === mine) return short ? "tied for 1st" : "Tied for 1st. One more find breaks it!";
+    return short ? `leading by ${mine - next}` : `You're in the lead by ${ptxt(mine - next)}!`;
+  }
+  const above = teams.filter(o => pts(o) > mine).sort((a, b) => pts(a) - pts(b))[0];
+  if (short) return `${lead - mine} behind 1st`;
+  return r === 2 ? `${ptxt(lead - mine)} behind 1st place. Go get it!`
+    : `${ptxt(pts(above) - mine)} to catch ${esc(above.name)} · ${ptxt(lead - mine)} behind 1st`;
+}
+function renderStand() {
+  if (!$("standList")) return;
+  const now = Date.now(), ranks = Object.fromEntries(teams.map(t => [t.id, rankOf(t)])), pp = Object.fromEntries(teams.map(t => [t.id, pts(t)]));
+  if (standPrev && Math.max(0, ...Object.values(standPrev.p)) > 0) {     // nobody "passes" anyone while everyone is still at 0
+    teams.forEach(t => { const p = standPrev.r[t.id]; if (p && p !== ranks[t.id]) standMoves[t.id] = { up: ranks[t.id] < p, until: now + 8000 }; });
+    const me0 = standPrev.r[me.teamId], me1 = ranks[me.teamId];
+    if (me0 && me1 && me0 !== me1 && phase(state) === "running") {
+      if (me1 < me0) toast(me1 === 1 ? "🏆 Your team just took 1st place!" : `▲ Your team moved up to #${me1}!`);
+      else {
+        const by = teams.find(o => o.id !== me.teamId && pp[o.id] > pp[me.teamId] && (standPrev.p[o.id] ?? 0) <= (standPrev.p[me.teamId] ?? 0));
+        toast(`▼ ${by ? by.name : "A rival"} just passed you. You're #${me1} now.`);
+      }
+    }
+  }
+  standPrev = { r: ranks, p: pp };
+  const lead = topPts(), MAX = 8;
+  let list = teams.slice(0, MAX);
+  const mineT = teams.find(t => t.id === me.teamId);
+  if (teams.length > MAX && mineT && !list.includes(mineT)) list = [...teams.slice(0, MAX - 1), mineT];
+  $("standList").innerHTML = list.length ? list.map(t => {
+    const r = ranks[t.id], mv = standMoves[t.id], found = (t.done || []).filter(id => ITEMS[id]).length;
+    const rk = !lead ? "–" : pts(t) ? (["🥇", "🥈", "🥉"][r - 1] || "#" + r) : "#" + r;
+    const sub = [`${(t.members || []).length} player${(t.members || []).length === 1 ? "" : "s"}`, ITEM_TOTAL ? `${found}/${ITEM_TOTAL} found` : ""].filter(Boolean).join(" · ");
+    return `<div class="stand-row ${t.id === me.teamId ? "me" : ""} ${lead && r === 1 ? "r1" : ""}" style="--w:${lead ? Math.max(pts(t) / lead * 100, 0) : 0}%">
+      <span class="bar"></span><span class="rk">${rk}</span>
+      <span class="nm">${esc(t.name)}${t.id === me.teamId ? `<em class="you">YOU</em>` : ""}${mv && mv.until > now ? `<em class="mv ${mv.up ? "up" : "dn"}">${mv.up ? "▲" : "▼"}</em>` : ""}<small>${sub}</small></span>
+      <span class="pt">${pts(t)}</span></div>`;
+  }).join("") : `<div class="small">No teams yet…</div>`;
+  $("standMore").classList.toggle("hidden", teams.length <= MAX);
+  $("standMore").textContent = `See all ${teams.length} teams ›`;
+  $("standGap").innerHTML = standGap(mineT);
+  clearTimeout(standTimer);
+  const soonest = Math.min(...Object.values(standMoves).map(m => m.until).filter(u => u > now));
+  if (isFinite(soonest)) standTimer = setTimeout(renderStand, soonest - now + 50);
+  updMini();
+}
+function updMini() {
+  const el = $("miniRank"); if (!el) return;
+  const t = teams.find(x => x.id === me.teamId);
+  const on = !$("v-game").classList.contains("hidden") && !standInView && !!t;
+  el.classList.toggle("hidden", !on); document.body.classList.toggle("mini-on", on);
+  if (!on) return;
+  const lead = topPts();
+  el.innerHTML = `🏆 <b>${lead ? "#" + rankOf(t) : "–"}</b><span class="mr-of">of ${teams.length}</span><span class="mr-sep">·</span><b>${pts(t)}</b><span class="mr-of">pts</span><span class="mr-sep">·</span><span class="mr-gap">${standGap(t, true)}</span><span class="mr-go">▾</span>`;
+}
+function scrollToStand() { SOUND.tap(); $("standCard").scrollIntoView({ behavior: "smooth", block: "start" }); }
+new IntersectionObserver(es => { standInView = es[es.length - 1].isIntersecting; updMini(); }, { rootMargin: "-90px 0px 0px 0px" }).observe($("standCard"));
 
 /* ---------- items ---------- */
 function bonusList() {
@@ -672,7 +756,7 @@ let lastPts = {};
 db.collection(COL.teams).orderBy("points", "desc").onSnapshot(s => {
   teams = s.docs.map(d => ({ id: d.id, ...d.data() }));
   $("board").innerHTML = boardHTML(teams, me.teamId, lastPts);
-  if (myTeam) updRank();
+  if (myTeam) updRank(); else renderStand();
   lastPts = Object.fromEntries(teams.map(t => [t.id, t.points]));
   renderWho();
   if (phase(state) === "ended") tickFinale();
@@ -768,28 +852,21 @@ listenChat(msgs => {
   if (fresh.some(m => m.kind === "user" || m.kind === "host")) SFX.chat();
 });
 
-/* ---------- live location (opt-in, hunt only) ---------- */
+/* ---------- live location (part of the game while the hunt runs; there's no off switch) ---------- */
 const LOC = { watch: null, last: null, lastSent: 0, lastSentPos: null, unsub: null, others: [], near: {}, cool: {}, asked: false };
 const locKey = () => playerKey(me.teamId, me.name);
 function askLocation() {
   if (!HUNT.location || !navigator.geolocation || !me.teamId || LOC.watch !== null || LOC.asked) return;
   LOC.asked = true;
-  const pref = store.get("loc");
-  if (pref === "on") return startSharing();
-  if (pref === "off") return updLocChip();
+  if (store.get("loc") === "on") return startSharing();
   const ft = HUNT.proximityFeet;
   $("popup").insertAdjacentHTML("beforeend", `<div class="overlay" id="locAsk"><div class="eventbox blue-box">
-    <h2 class="neon">📍 Share your location?</h2>
-    <p>The host sees a live map of where everyone is${ft ? `, and your phone pings when a rival team is within <b>${fmtRange(ft)}</b>${HUNT.proximityStartMinutes ? ` (starting ${HUNT.proximityStartMinutes} minutes in)` : ""}` : ""}.</p>
-    <p class="small">Only while the hunt is running and this page is open. You can stop anytime.</p>
-    <button onclick="locAnswer(true)">📡 Share my location</button>
-    <button class="ghost" onclick="locAnswer(false)">No thanks</button></div></div>`);
+    <h2 class="neon">📍 Turn on your location</h2>
+    <p>Location is part of the game. The host follows every team on a live map${ft ? `, and your phone pings when a rival team is within <b>${fmtRange(ft)}</b>${HUNT.proximityStartMinutes ? ` (starting ${HUNT.proximityStartMinutes} minutes in)` : ""}` : ""}.</p>
+    <p class="small">It only shares while the hunt is running and this page is open. When your phone asks, tap <b>Allow</b>.</p>
+    <button onclick="locAnswer()">📡 Turn on location</button></div></div>`);
 }
-function locAnswer(yes) {
-  SOUND.tap(); $("locAsk")?.remove();
-  store.set("loc", yes ? "on" : "off");
-  if (yes) startSharing(); else updLocChip();
-}
+function locAnswer() { SOUND.tap(); $("locAsk")?.remove(); startSharing(); }
 function startSharing() {
   if (LOC.watch !== null || !me.teamId || !navigator.geolocation) return;
   store.set("loc", "on");
@@ -806,11 +883,7 @@ function stopSharing(remove) {
   if (phase(state) !== "running") LOC.asked = false;
   updLocChip();
 }
-function toggleSharing() {
-  SOUND.tap();
-  if (LOC.watch !== null) { store.set("loc", "off"); stopSharing(true); toast("📍 Location sharing stopped."); }
-  else startSharing();
-}
+function retryLocation() { SOUND.tap(); if (LOC.watch === null) startSharing(); }
 function onPos(p) {
   const pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }, now = Date.now();
   LOC.last = pos;
@@ -822,7 +895,7 @@ function onPos(p) {
   checkNear(); updLocChip();
 }
 function onPosErr(e) {
-  if (e.code === 1) { store.set("loc", "off"); stopSharing(false); toast("📍 Location is blocked on this phone. You can still play!"); }
+  if (e.code === 1) { stopSharing(false); toast("📍 Location is blocked. Allow it for this site in your phone's settings, then tap Turn on."); }
 }
 // ding when players from other teams come within range (quiet for the first N minutes;
 // each rival pings once, then re-arms after you separate past 1.25x the range)
@@ -933,8 +1006,9 @@ function updLocChip() {
   if (!HUNT.location || !navigator.geolocation || phase(state) !== "running") return el.classList.add("hidden");
   el.classList.remove("hidden");
   el.innerHTML = LOC.watch !== null
-    ? `<span class="dot on"></span> Sharing location${LOC.last ? ` · ±${LOC.last.acc} m` : " · finding you…"}${proxNote()} <a class="link" onclick="toggleSharing()">Stop</a>`
-    : `<span class="dot"></span> Location off <a class="link" onclick="toggleSharing()">Share</a>`;
+    ? `<span class="dot on"></span> Sharing location${LOC.last ? ` · ±${LOC.last.acc} m` : " · finding you…"}${proxNote()}`
+    : `<span class="dot warn"></span> Location is off. The game needs it. <a class="link" onclick="retryLocation()">Turn on</a>`;
+  el.classList.toggle("off", LOC.watch === null);
 }
 
 /* ---------- hunt state ---------- */
@@ -986,6 +1060,7 @@ function render() {
     if (ph === "running" && left <= 0) render();
   };
   step(); if (ph === "running") tick = setInterval(step, 1000);
+  updMini();
 }
 
 /* ---------- end-of-game finale: intro → 3 polls → suspense → reveal → gallery ---------- */
