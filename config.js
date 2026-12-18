@@ -24,15 +24,15 @@ const HUNT = {
   // Every collection and upload folder starts with this, so the Christmas hunt never touches the Halloween data.
   dataPrefix: "xmas_",
 
-  defaultMinutes: 60,
+  defaultMinutes: 90,       // 1.5 hours (the host page can still pick another length)
   maxFileMB: 200,
 
   // Landing page (shown before the hunt starts)
   // eventStart: when the countdown counts down to, in Eastern time (-05:00 in winter).
   //   Example: "2026-12-19T18:00:00-05:00" is Friday, Dec 19 at 6:00 PM.
   //   Leave it empty ("") and the countdown is hidden until you know the date.
-  eventStart: "",
-  whenLabel: "Date & time coming soon",
+  eventStart: "2026-12-18T20:00:00-05:00",
+  whenLabel: "December 18th, 2026 · 8:00 PM",
   kicker: "This year, the whole neighborhood lights up",
   tagline: "Grab your crew, bundle up, and hunt down the best Christmas lights in the neighborhood.",
   music: true,              // play the lofi Christmas soundtrack on the landing page
