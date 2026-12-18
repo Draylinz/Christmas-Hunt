@@ -98,21 +98,14 @@ const CATEGORIES = [
   ]}
 ];
 
-/* 4) END-OF-GAME VOTING
-   When the clock hits zero, every player votes in these polls (45 s each, can't vote for your own team).
-   The winning team of each poll gets FINALE.pts. A poll with no entries is skipped.
-   video: true = every video from the night. item: "lights-0" = every upload for that square
-   (the first item in the "lights" category is lights-0, the second is lights-1, and so on).
-
-   Example to add once the challenge list exists:
-    { key: "house", title: "Best Lit House", icon: "🏠", item: "lights-0", blurb: "Which house stole the show?" }
+/* 4) END OF THE HUNT
+   When the clock hits zero every phone shows "Time's up", then a suspense countdown set to
+   Carol of the Bells, then the winner reveal and the photo gallery. No voting.
 */
 const FINALE = {
-  pollSeconds: 45,
-  pts: 2,
-  polls: [
-    { key: "video", title: "Best Video", icon: "🎬", video: true, blurb: "Every clip from tonight. Pick the best one." }
-  ]
+  introSeconds: 8,      // "Time's up" screen (gives last-second uploads time to land)
+  suspenseSeconds: 18,  // countdown to the reveal: 16 bars of Carol of the Bells
+  polls: []             // end-of-game voting is off
 };
 
 /* 5) LIVE EVENTS
