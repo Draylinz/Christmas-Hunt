@@ -18,16 +18,17 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slug = s => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+// saved settings get the hunt's prefix: the Halloween hunt lives on the same site, so its keys would collide
 const store = {
-  get(k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } },
-  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }
+  get(k) { try { return localStorage.getItem(PFX + k) || ""; } catch { return ""; } },
+  set(k, v) { try { v ? localStorage.setItem(PFX + k, v) : localStorage.removeItem(PFX + k); } catch {} }
 };
 
 /* Item lookup for the fixed list */
 const ITEMS = {};
 CATEGORIES.forEach(c => c.items.forEach((it, i) => {
   const o = typeof it === "string" ? { name: it } : it, id = `${c.key}-${i}`;
-  ITEMS[id] = { id, name: o.name, icon: o.icon || c.icon, hint: o.hint || "", cat: c.key, pts: o.pts ?? c.pts };
+  ITEMS[id] = { id, name: o.name, icon: o.icon || c.icon, hint: o.hint || "", cat: c.key, pts: o.pts ?? c.pts, video: !!o.video };
 }));
 const ITEM_TOTAL = Object.keys(ITEMS).length;
 const GT = Object.assign({ steal: 3, seconds: 60, cooldownMinutes: 10 }, HUNT.snowball || HUNT.ghostTag || {});   // Snowball Fight settings
