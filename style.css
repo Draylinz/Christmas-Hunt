@@ -303,6 +303,10 @@ body.entered .skyline .hb{animation:bulbon .01s calc(var(--on) + .8s) forwards,t
 .fog.f2{bottom:-8vh;opacity:.8;animation-duration:75s;animation-direction:reverse}
 @keyframes fogmove{from{transform:translateX(0)}to{transform:translateX(25%)}}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+/* battery saver while the hunt runs: no snowfall, the lights stay lit but stop twinkling, and the rest of the scene holds still */
+body.hunting #snow,body.hunting .sleigh{display:none}
+body.hunting .scene,body.hunting .scene *,body.hunting .grain{animation-play-state:paused!important}
+body.entered.hunting .strand .bulb,body.entered.hunting .skyline .hb{animation:none;opacity:1}
 
 /* shooting star + warm glow flash */
 .shoot{position:fixed;z-index:2;pointer-events:none;width:150px;height:2px;border-radius:2px;transform-origin:100% 50%;
