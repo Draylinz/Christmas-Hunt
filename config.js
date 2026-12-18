@@ -48,19 +48,54 @@ const HUNT = {
 };
 
 /* 3) CHALLENGES
-   Empty for now. Each category shows up as a card in the game; tap it and it opens a grid of
-   squares, one per item, each with its own photo/video upload.
-   Items: { name, icon, hint, pts }  (pts is optional; it falls back to the category's pts)
-
-   To add the list later, copy this example inside the [ ] brackets and fill it in:
-
-  { key: "lights", title: "The Light List", icon: "🎄", tagline: "Find it. Snap it. Score it.", pts: 1,
-    how: "Tap a square, upload a photo or video, and the point lands instantly. 1 pt each.", items: [
-    { name: "Example item", icon: "⭐", hint: "A short hint shown under the name" },
-    { name: "Another item", icon: "🎁", hint: "Worth 2 points instead of 1", pts: 2 }
-  ]}
+   Each category is a tab in the game; it opens a grid of squares, one per item, each with its own upload.
+   Items: { name, icon, hint, pts, video }  (pts falls back to the category's pts; video: true = needs a video)
+   Item ids are key-index (lights-0 is the first light), so add new items at the END of a list once
+   the hunt has started, or teams' finds will shift to the wrong square.
 */
 const CATEGORIES = [
+  { key: "lights", title: "The Lights", short: "Lights", icon: "✨", tagline: "Spot these kinds of lights", pts: 1,
+    how: "6 kinds of lights to spot. 1–2 pts each.", items: [
+    { name: "All-white classic lights", icon: "🤍" },
+    { name: "Multicolored string lights", icon: "🌈" },
+    { name: "Icicle lights on a roofline", icon: "🧊" },
+    { name: "Lights in bushes or shrubs", icon: "🌿" },
+    { name: "Tree trunk wrapped in lights", icon: "🌲", pts: 2 },
+    { name: "Blinking or twinkling lights", icon: "💫", hint: "Video so we see it blink", pts: 2, video: true }
+  ]},
+  { key: "yard", title: "Yard & Porch", short: "Yard", icon: "🏡", tagline: "Porches, yards and mailboxes", pts: 2,
+    how: "10 yard and porch finds. 1–3 pts each.", items: [
+    { name: "Lit wreath on a front door", icon: "🎀", pts: 1 },
+    { name: "Candy canes", icon: "🍭", hint: "Path lights or yard decor", pts: 1 },
+    { name: "Light-up presents", icon: "🎁", pts: 1 },
+    { name: "Mailbox wrapped in lights", icon: "📫" },
+    { name: "Joy, Noel or Merry Christmas", icon: "🪧", hint: "Light-up word sign" },
+    { name: "Lit star up high", icon: "⭐", hint: "Roof peak or a tall tree" },
+    { name: "Santa's sleigh", icon: "🛷" },
+    { name: "North Pole sign", icon: "🧭" },
+    { name: "Nativity scene", icon: "👶", pts: 3 },
+    { name: "Giant inflatable snow globe", icon: "🔮", pts: 3 }
+  ]},
+  { key: "characters", title: "Characters", short: "Characters", icon: "🎅", tagline: "Light-up, inflatable or statue all count", pts: 2,
+    how: "10 characters to find. Light-up, inflatable or statue all count. 2–3 pts each.", items: [
+    { name: "Santa Claus", icon: "🎅" },
+    { name: "Snowman", icon: "⛄" },
+    { name: "Reindeer", icon: "🦌" },
+    { name: "Elf", icon: "🧝" },
+    { name: "Gingerbread man", icon: "🍪" },
+    { name: "Polar bear", icon: "🐻‍❄️", pts: 3 },
+    { name: "Nutcracker or toy soldier", icon: "💂", pts: 3 },
+    { name: "The Grinch", icon: "💚", pts: 3 },
+    { name: "Christmas flamingo", icon: "🦩", hint: "Dressed up for Christmas", pts: 3 },
+    { name: "Christmas gnome", icon: "🧙", hint: "Dressed up for Christmas", pts: 3 }
+  ]},
+  { key: "wild", title: "Wildcards", short: "Wildcards", icon: "🃏", tagline: "Team challenges for big points", pts: 3,
+    how: "4 team challenges worth 3–4 pts each.", items: [
+    { name: "Team selfie at a gas pump", icon: "⛽", hint: "Whole team in the shot" },
+    { name: "Christmas movie quote", icon: "🎬", hint: "Your favorite line", video: true },
+    { name: "Social post with #phmbSH2026", icon: "📱", hint: "Upload a screenshot", pts: 4 },
+    { name: "Merry Christmas to a stranger", icon: "🗣️", hint: "Ask before you film", pts: 4, video: true }
+  ]}
 ];
 
 /* 4) END-OF-GAME VOTING
