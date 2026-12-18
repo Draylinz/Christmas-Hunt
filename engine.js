@@ -653,6 +653,7 @@ function proxDelaySec(s) {
   return (s?.duration || 0) > 0 && s.duration <= 300 ? (HUNT.proximityTestStartSeconds ?? 15) : (HUNT.proximityStartMinutes || 0) * 60;
 }
 function fmtRange(ft) {
+  if (HUNT.proximityLabel && ft === HUNT.proximityFeet) return HUNT.proximityLabel;
   if (ft === 5280) return "a mile";
   if (ft === 2640) return "half a mile";
   if (ft === 1320) return "a quarter mile";
