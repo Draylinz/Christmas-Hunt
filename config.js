@@ -42,7 +42,7 @@ const HUNT = {
   location: true,           // ask players to share their location while hunting
   proximityFeet: 1980,      // ding both phones when players from different teams get this close (1980 ft = 3/8 mile, about 6½ football fields; 0 = off)
   proximityLabel: "3/8 of a mile", // how that distance is worded on players' phones
-  snowball: { steal: 3, seconds: 60, cooldownMinutes: 10 }, // Snowball Fight: when rivals are in range, the first team to tap steals points (steal: 0 = off)
+  snowball: { pts: 2, seconds: 15, ready: 3, cooldownMinutes: 10 }, // Snowball Fight: rival team in range → 15-second tap battle, most taps wins pts (0 = off)
   proximityTestStartSeconds: 15, // in a short test round (5 minutes or less) alerts start after this many seconds instead
   proximityStartMinutes: 10 // proximity alerts stay quiet for the first N minutes of the hunt
 };
