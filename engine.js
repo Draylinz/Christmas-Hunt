@@ -171,7 +171,8 @@ const SOUND = (() => {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     master = ctx.createGain(); master.gain.value = muted ? 0 : .85;
-    master.connect(comp).connect(ctx.destination);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .1;
+    master.connect(comp).connect(lim).connect(ctx.destination);
     // warm room reverb
     const verb = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
@@ -358,11 +359,16 @@ const SOUND = (() => {
     prerender(steps, from = 0) { init(); mInit(); mBus.gain.value = .9; for (let i = 0; i < steps; i++) mPlayStep(from + i, .1 + i * S16); return .1 + steps * S16; }
   };
 
-  // ---------- finale: twinkling arpeggio suspense track (original composition) ----------
+  // ---------- finale: Carol of the Bells (Leontovych's "Shchedryk", 1914, public domain), original arrangement ----------
+  // 3/4 at 160 bpm, six eighth-note steps a bar. It builds every 4 bars during the countdown, then the
+  // reveal "drops" into a full version with drums and sleigh bells.
   let fBus, fPlaying = false, fTimer = null, fNext = 0, fStep = 0, fT0 = 0, fDrums = false;
-  const F16 = 60 / 92 / 4;
-  const FPROG = [[48, 52, 55, 59], [52, 55, 59, 62], [45, 48, 52, 55], [41, 45, 48, 52]];   // Cmaj7  Em7  Am7  Fmaj7
-  const FARP = [0, 1, 2, 3, 2, 1, 2, 3, 0, 2, 1, 3, 2, 3, 1, 2];
+  const F16 = 60 / 160 / 2;                                            // one step = an eighth note
+  const FOST = [[70, 2], null, [69, 1], [70, 1], [67, 2], null];      // B♭ A B♭ G: the famous four-note ostinato (note, length in steps)
+  const FTHIRD = { 70: 74, 69: 72, 67: 70 };                           // the same figure a third higher (D C D B♭)
+  const FBASS = [43, 41, 39, 38];                                      // G F E♭ D: the falling bass, one note a bar
+  const FPAD = [[55, 58, 62], [53, 58, 62], [51, 55, 58], [50, 57, 62]];
+  const FTOLL = [79, 77, 75, 74];                                      // high "ding… dong…" bells on each downbeat
   function fInit() {
     if (fBus) return;
     fBus = ctx.createGain(); fBus.gain.value = 0;
@@ -370,17 +376,31 @@ const SOUND = (() => {
     fBus.connect(master); fBus.connect(send).connect(verbIn);
   }
   function fPlayStep(s, t) {
-    const bar = Math.floor(s / 16) % 4, pos = s % 16, ch = FPROG[bar], bus = fBus;
-    const open = Math.min(1, Math.max(0, (t - fT0) / 11));            // filter slowly opens = rising tension
-    synth({ f: N(ch[FARP[pos]] + 12), t0: t, dur: F16 * 1.15, type: "sawtooth", vol: .045, voices: 2, detune: 7, cut: 450 + open * 2600, q: 6, a: .003, r: F16 * .9, bus, verb: 0, delay: .2 });
-    if (pos % 2 === 0) bell({ f: N(ch[FARP[pos]] + 24), t0: t, dur: .6, vol: .018 + open * .03, parts: GLOCK, bus, verb: 0, delay: .2 });
-    if (pos % 2 === 0) synth({ f: N(ch[0] - 12), t0: t, dur: F16 * 1.8, type: "sawtooth", vol: .1, voices: 2, detune: 9, cut: 260 + open * 500, q: 5, a: .004, r: F16, bus, verb: 0 });
-    if (pos === 0) ch.forEach(n => synth({ f: N(n), t0: t, dur: F16 * 16 + .4, vol: .018, voices: 3, detune: 12, cut: 800, a: .6, r: 1.2, bus, verb: 0 }));
-    if (pos === 0 || pos === 8) synth({ f: 62, glide: 40, t0: t, dur: .4, type: "sine", vol: fDrums ? .55 : .3, voices: 1, a: .002, r: .35, bus, verb: 0 });   // heartbeat kick
-    if (pos === 3 && !fDrums) synth({ f: 58, glide: 40, t0: t, dur: .3, type: "sine", vol: .18, voices: 1, a: .002, r: .25, bus, verb: 0 });
+    const bar = Math.floor(s / 6), pos = s % 6, b4 = bar % 4, bus = fBus;
+    const sec = fDrums ? 4 : Math.min(3, Math.floor(bar / 4));          // 0-3: a new layer every 4 bars · 4: after the reveal
+    const open = fDrums ? 1 : Math.min(1, Math.max(0, (t - fT0) / 16)); // the sound slowly brightens = rising tension
+    const o = FOST[pos];
+    if (o) {
+      const [n, len] = o, d = len * F16;
+      bell({ f: N(n + 12), t0: t, dur: 1, vol: .075 + open * .035, parts: GLOCK, bus, verb: 0, delay: .15 });                       // glockenspiel
+      synth({ f: N(n), t0: t, dur: d * .95, type: "triangle", vol: .05 + open * .035, voices: 2, detune: 5, cut: 1300 + open * 3200, q: 2, a: .004, r: d * .6, bus, verb: 0 }); // plucked strings
+      if (sec >= 2) synth({ f: N(FTHIRD[n]), t0: t, dur: d * .95, type: "sawtooth", vol: .028 + open * .02, voices: 2, detune: 6, cut: 900 + open * 2600, q: 3, a: .006, r: d * .6, bus, verb: 0 });
+      if (sec >= 3) bell({ f: N(n + 24), t0: t, dur: .7, vol: .03 + (fDrums ? .02 : 0), parts: GLOCK, bus, verb: 0, delay: .25 });    // octave sparkle
+    }
+    if (pos === 0) {
+      if (sec >= 1) {
+        synth({ f: N(FBASS[b4]), t0: t, dur: F16 * 6, type: "sawtooth", vol: .11, voices: 2, detune: 8, cut: 320 + open * 700, q: 4, a: .008, r: .35, bus, verb: 0 });
+        synth({ f: N(FBASS[b4] - 12), t0: t, dur: F16 * 6, type: "sine", vol: .16, voices: 1, a: .01, r: .3, bus, verb: 0 });
+        FPAD[b4].forEach(n => synth({ f: N(n), t0: t, dur: F16 * 6 + .35, vol: .014 + open * .012, voices: 3, detune: 12, cut: 900 + open * 1800, a: .25, r: .8, bus, verb: 0 }));
+      }
+      if (sec >= 2) bell({ f: N(FTOLL[b4]), t0: t, dur: 2.4, vol: .05 + open * .04, parts: GLOCK, bus, verb: 0, delay: .3 });
+      synth({ f: 62, glide: 40, t0: t, dur: .45, type: "sine", vol: fDrums ? .48 : .26 + open * .14, voices: 1, a: .002, r: .4, bus, verb: 0 });   // heartbeat kick
+    }
+    if (!fDrums && sec >= 3 && pos === 4) synth({ f: 58, glide: 40, t0: t, dur: .3, type: "sine", vol: .2, voices: 1, a: .002, r: .25, bus, verb: 0 });
     if (fDrums) {
-      if (pos === 4 || pos === 12) noise({ t0: t, dur: .22, vol: .2, type: "bandpass", f: 1800, q: .7, a: .002, bus, verb: 0 });
-      if (pos % 2 === 0) jingle({ t0: t, vol: pos % 4 ? .06 : .035, n: 3, spread: .025, verb: 0, bus });
+      if (pos === 3) synth({ f: 60, glide: 40, t0: t, dur: .35, type: "sine", vol: .4, voices: 1, a: .002, r: .3, bus, verb: 0 });
+      if (pos === 2 || pos === 4) noise({ t0: t, dur: .22, vol: pos === 4 ? .22 : .14, type: "bandpass", f: 1800, q: .7, a: .002, bus, verb: 0 });   // snare
+      jingle({ t0: t, vol: pos % 2 ? .035 : .06, n: 3, spread: .025, verb: 0, bus });                                                                  // sleigh bells every eighth
     }
   }
   function fSchedule() {
@@ -399,7 +419,7 @@ const SOUND = (() => {
       if (!fPlaying) return; fPlaying = false; clearInterval(fTimer);
       const t = ctx.currentTime; fBus.gain.cancelScheduledValues(t); fBus.gain.setValueAtTime(fBus.gain.value, t); fBus.gain.linearRampToValueAtTime(0, t + fade);
     },
-    prerender(steps, drums) { init(); fInit(); fBus.gain.value = .95; fT0 = .1; fDrums = !!drums; for (let i = 0; i < steps; i++) fPlayStep(i, .1 + i * F16); return .1 + steps * F16; }
+    prerender(steps, drums, at = .1) { init(); fInit(); fBus.gain.value = .95; fT0 = at; fDrums = !!drums; for (let i = 0; i < steps; i++) fPlayStep(i, at + i * F16); return at + steps * F16; }
   };
 
   return {
@@ -415,10 +435,10 @@ const SOUND = (() => {
 
     // winner reveal: impact + bright major chord + sleigh bells + sparkle
     reveal: () => play(() => {
-      synth({ f: 70, glide: 30, dur: 2.2, type: "sine", vol: .7, voices: 1, verb: .4 });
+      synth({ f: 70, glide: 30, dur: 2.2, type: "sine", vol: .55, voices: 1, verb: .4 });
       noise({ dur: 1.8, vol: .3, type: "lowpass", f: 1400, fEnd: 120, a: .004, verb: .9 });
-      [48, 55, 60, 64, 67, 71, 76].forEach(n => synth({ f: N(n), dur: 3, vol: .048, voices: 3, detune: 12, cut: 4000, cutEnd: 900, q: 3, a: .01, r: 2.2, verb: .7 }));
-      [72, 76, 79, 83, 84, 88, 91, 96].forEach((n, i) => bell({ f: N(n), at: .2 + i * .07, dur: 1.4, vol: .08, verb: .5, delay: .3 }));
+      [43, 50, 55, 62, 67, 74, 79].forEach(n => synth({ f: N(n), dur: 3, vol: .048, voices: 3, detune: 12, cut: 4000, cutEnd: 900, q: 3, a: .01, r: 2.2, verb: .7 }));
+      [74, 79, 82, 86, 91, 94, 98].forEach((n, i) => bell({ f: N(n), at: .2 + i * .07, dur: 1.4, vol: .08, verb: .5, delay: .3 }));
       for (let i = 0; i < 6; i++) jingle({ at: i * .17, vol: .12 - i * .012, n: 7 });
     }),
 
