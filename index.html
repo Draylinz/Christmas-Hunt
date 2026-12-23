@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Pleasant Hill Christmas Scavenger Hunt</title>
-<meta name="description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
-<meta property="og:title" content="Pleasant Hill Christmas Scavenger Hunt">
-<meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in Pleasant Hill.">
+<title>Mullins Annual Scavenger Hunt</title>
+<meta name="description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in the neighborhood.">
+<meta property="og:title" content="Mullins Annual Scavenger Hunt">
+<meta property="og:description" content="Grab your crew, bundle up, and hunt down the best Christmas lights in the neighborhood.">
 <meta name="theme-color" content="#050913">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@700&family=Rubik:wght@400;500;600;700&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=29">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="config.js?v=29"></script>
+<script src="config.js?v=30"></script>
 <script src="engine.js?v=27"></script>
 </head>
 <body>
@@ -24,7 +24,7 @@
   <div class="gate-osd tl">PLAY ▶</div>
   <div class="gate-osd br">XMAS 2026</div>
   <div class="gate-inner">
-    <h1 class="gate-title" id="gateTitle"><span class="script">Pleasant Hill</span><span class="main">Christmas Scavenger Hunt</span></h1>
+    <h1 class="gate-title" id="gateTitle"><span class="script">Mullins Annual</span><span class="main">Scavenger Hunt</span></h1>
     <button id="enterBtn" class="enter-btn">TAP TO ENTER</button>
     <div class="gate-hint">🎧 sound on for the full experience</div>
   </div>
@@ -234,7 +234,7 @@
       <footer class="thanks">
         <div class="thanks-ico">🎄</div>
         <h2 class="neon">Thanks for hunting</h2>
-        <div class="script">Merry Christmas, Pleasant Hill</div>
+        <div class="script">Merry Christmas, everyone</div>
         <p>See you next year…</p>
       </footer>
     </div>
@@ -1442,7 +1442,7 @@ function probeFetch(u) {
 const fileSafe = s => String(s || "").normalize("NFKD").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 40);
 function saveName(u) {
   const vid = (u.contentType || "").startsWith("video"), ext = ((u.path || "").match(/\.([a-z0-9]{2,5})$/i)?.[1] || (vid ? "mp4" : "jpg")).toLowerCase();
-  return ["PleasantHill", fileSafe(u.teamName), fileSafe(u.itemName)].filter(Boolean).join("-") + "." + ext;
+  return ["MullinsHunt", fileSafe(u.teamName), fileSafe(u.itemName)].filter(Boolean).join("-") + "." + ext;
 }
 const saveCache = {};
 async function saveMedia(e, u) {
