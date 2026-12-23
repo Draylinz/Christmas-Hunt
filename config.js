@@ -1,5 +1,5 @@
 /* ================================================================
-   PLEASANT HILL CHRISTMAS SCAVENGER HUNT — SETTINGS
+   MULLINS ANNUAL SCAVENGER HUNT — SETTINGS
    This is the only file you need to edit.
    ================================================================ */
 
@@ -17,9 +17,9 @@ const firebaseConfig = {
 
 // 2) General settings
 const HUNT = {
-  title: "Pleasant Hill Christmas Scavenger Hunt",
-  heroLines: ["Pleasant Hill", "Christmas Scavenger Hunt"],   // how the big title is split on the landing page
-  shortTitle: "Pleasant Hill Christmas Hunt",                  // shown in the top bar during the hunt
+  title: "Mullins Annual Scavenger Hunt",
+  heroLines: ["Mullins Annual", "Scavenger Hunt"],   // how the big title is split on the landing page
+  shortTitle: "Mullins Annual Scavenger Hunt",                 // shown in the top bar during the hunt
 
   // Every collection and upload folder starts with this, so the Christmas hunt never touches the Halloween data.
   dataPrefix: "xmas_",
