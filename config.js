@@ -40,8 +40,8 @@ const HUNT = {
 
   // Live location (every player is asked to share during the hunt; only you see the map)
   location: true,           // ask players to share their location while hunting
-  proximityFeet: 1980,      // ding both phones when players from different teams get this close (1980 ft = 3/8 mile, about 6½ football fields; 0 = off)
-  proximityLabel: "3/8 of a mile", // how that distance is worded on players' phones
+  proximityFeet: 5280,      // ding both phones when players from different teams get this close (5280 ft = 1 mile, about 17½ football fields; 0 = off)
+  proximityLabel: "a mile", // how that distance is worded on players' phones
   snowball: { pts: 2, seconds: 15, ready: 5, cooldownMinutes: 10 }, // Snowball Fight: two rival players in range → 1-on-1, 5 s get-ready bar, 15 s of tapping, most taps wins pts (0 = off)
   proximityTestStartSeconds: 15, // in a short test round (5 minutes or less) alerts start after this many seconds instead
   proximityStartMinutes: 10 // proximity alerts stay quiet for the first N minutes of the hunt
@@ -105,13 +105,16 @@ const CATEGORIES = [
     { name: "Abominable Snowman", icon: "👣", hint: "Bumble, the big white snow monster", pts: 3 }
   ]},
   { key: "wild", title: "Wildcards", short: "Wildcards", icon: "🃏", tagline: "Team challenges for big points", pts: 3,
-    how: "6 team challenges worth 2–4 pts each.", items: [
+    how: "9 team challenges worth 2–4 pts each.", items: [
     { name: "Team selfie at a gas pump", icon: "⛽", hint: "Whole team in the shot" },
     { name: "Christmas movie quote", icon: "🎬", hint: "Your favorite line", video: true },
     { name: "Social post with #phmbSH2026", icon: "📱", hint: "Upload a screenshot", pts: 4 },
-    { name: "Merry Christmas to a stranger", icon: "🗣️", hint: "Ask before you film", pts: 4, video: true },
     { name: "Photo of a rival team", icon: "📸", hint: "Catch another team in the shot", pts: 2 },
-    { name: "High-five a snowman", icon: "🙌", hint: "Film the high five", pts: 2, video: true }
+    { name: "High-five a snowman", icon: "🙌", hint: "Film the high five", pts: 2, video: true },
+    { name: "6-7 next to a Grinch", icon: "💚", hint: "Do the 6-7 on video beside any Grinch", video: true },
+    { name: "Touch a basketball backboard", icon: "🏀", hint: "Jump and touch it on video", video: true },
+    { name: "Go down a slide or swing on a swing", icon: "🛝", hint: "At a park or playground, on video", pts: 2, video: true },
+    { name: "Land 3 bottle flips", icon: "🥤", hint: "Film all 3 landing", video: true }
   ]}
 ];
 
